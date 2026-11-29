@@ -97,7 +97,8 @@ Keep it private and it still works for everyone with repo access. If
 the pack is public and you want it listed in `npx quizmill list`, PR an
 entry into [`tools/pack/registry.json`](tools/pack/registry.json) —
 `repo`, plus `path` when the pack sits in a directory of a repo that
-holds several.
+holds several. An optional `group` ("AWS") files it under that heading
+in the app's pack browser, next to the other packs that name it.
 
 If your questions build on someone else's bank, keep the upstream
 license, record provenance in each question's `sourceRef` (the app
