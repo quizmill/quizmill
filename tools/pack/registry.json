@@ -63,6 +63,15 @@
       "url": "https://aws-aif.quizmill.dev"
     },
     {
+      "id": "aws-scs",
+      "group": "AWS",
+      "title": "AWS Security Specialty",
+      "description": "Unofficial practice for the AWS Certified Security – Specialty (SCS-C03) exam — detection, incident response, infrastructure security, identity and access management, data protection, and security foundations and governance on AWS. A 30-question sample across the six exam domains and three tiers, every question original and grounded in the AWS documentation; a licence key unlocks the full 75-question bank in place, under the same pack id.",
+      "repo": "quizmill/packs-aws",
+      "path": "aws-scs",
+      "url": "https://aws-scs.quizmill.dev"
+    },
+    {
       "id": "music-theory",
       "title": "Music Theory Practice",
       "description": "Visual music-theory practice — read staves, key signatures, intervals and chords. 102 questions across five categories and three levels (Beginner → Advanced); 84 carry generated staff and keyboard diagrams, and four answer with images.",
