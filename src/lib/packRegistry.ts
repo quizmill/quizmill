@@ -24,6 +24,9 @@ export interface RegistryEntry {
   /** Directory inside `repo` that holds the pack, when the repo holds
    *  several. Absent = the repo root. */
   path?: string;
+  /** The family this pack is browsed under ("AWS"), shown as a heading
+   *  in the app's pack browser. Absent = listed on its own. */
+  group?: string;
 }
 
 /** Registry entry, possibly enriched by the website API from the pack's
@@ -77,14 +80,83 @@ function isEntry(p: unknown): p is PackListing {
   );
 }
 
+/** A group is a heading on screen: a short, non-blank string. */
+const MAX_GROUP_LENGTH = 40;
+
+function isGroup(group: unknown): group is string {
+  return typeof group === 'string' && group.trim() !== '' && group.length <= MAX_GROUP_LENGTH;
+}
+
+/** A malformed group costs the entry its group, not its place in the list. */
 function sanitize(packs: unknown): PackListing[] {
   if (!Array.isArray(packs)) return [];
-  return packs.filter(isEntry).map((e) => ({ ...e, description: e.description ?? '' }));
+  return packs.filter(isEntry).map(({ group, ...e }) => ({
+    ...e,
+    description: e.description ?? '',
+    ...(isGroup(group) ? { group: group.trim() } : {}),
+  }));
 }
 
 /** The registry compiled into this build — the always-available floor. */
 export function builtinRegistry(): PackListing[] {
-  return sanitize((bakedRegistry as { packs?: unknown }).packs);
+  const packs = sanitize((bakedRegistry as { packs?: unknown }).packs);
+  return withGroups(packs, packs);
+}
+
+/**
+ * Give ungrouped listings the group this build can work out for them, so
+ * the browser groups the same way whichever source answered:
+ *   - the website API copies out only the fields it knows, so a listing
+ *     may arrive without the group the baked registry has for its id;
+ *   - a pack in a directory of a multi-pack repo (`path`) belongs with
+ *     the grouped packs of that repo — one published after this build, or
+ *     listed without a group, still lands in its family.
+ * A group the source sent always wins.
+ */
+function withGroups(listings: PackListing[], baked: PackListing[]): PackListing[] {
+  const known = [...listings, ...baked].filter((l) => l.group);
+  const byId = new Map(baked.map((l) => [l.id, l.group]));
+  return listings.map((l) => {
+    if (l.group) return l;
+    const group =
+      byId.get(l.id) ?? (l.path ? known.find((k) => k.path && k.repo === l.repo)?.group : undefined);
+    return group ? { ...l, group } : l;
+  });
+}
+
+/** One heading in the pack browser. `title: null` holds the packs that
+ *  belong to no group. */
+export interface RegistryGroup {
+  title: string | null;
+  listings: PackListing[];
+}
+
+/**
+ * Listings gathered under their group: groups in the order the registry
+ * first names them, packs in registry order inside each, the ungrouped
+ * ones last.
+ */
+export function groupListings(listings: PackListing[]): RegistryGroup[] {
+  const groups = new Map<string, PackListing[]>();
+  const ungrouped: PackListing[] = [];
+  for (const l of listings) {
+    if (!l.group) ungrouped.push(l);
+    else groups.set(l.group, [...(groups.get(l.group) ?? []), l]);
+  }
+  const out: RegistryGroup[] = [...groups].map(([title, ls]) => ({ title, listings: ls }));
+  if (ungrouped.length > 0) out.push({ title: null, listings: ungrouped });
+  return out;
+}
+
+/** The listings matching every word of `query` somewhere in their title,
+ *  description, id or group. A blank query matches everything. */
+export function searchListings(listings: PackListing[], query: string): PackListing[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return listings;
+  return listings.filter((l) => {
+    const haystack = [l.title, l.description, l.id, l.group ?? ''].join('\n').toLowerCase();
+    return words.every((w) => haystack.includes(w));
+  });
 }
 
 async function tryFetch(
@@ -110,9 +182,10 @@ async function tryFetch(
 export async function loadRegistry(
   fetchImpl: typeof fetch = fetch,
 ): Promise<RegistryResult> {
+  const baked = builtinRegistry();
   const api = await tryFetch(REGISTRY_API_URL, fetchImpl);
-  if (api) return { listings: api, source: 'api' };
+  if (api) return { listings: withGroups(api, baked), source: 'api' };
   const raw = await tryFetch(REGISTRY_RAW_URL, fetchImpl);
-  if (raw) return { listings: raw, source: 'raw' };
-  return { listings: builtinRegistry(), source: 'builtin' };
+  if (raw) return { listings: withGroups(raw, baked), source: 'raw' };
+  return { listings: baked, source: 'builtin' };
 }
