@@ -3,6 +3,7 @@
   "packs": [
     {
       "id": "claude-cert",
+      "group": "Anthropic",
       "title": "Claude Cert Practice",
       "description": "Claude Certified Architect (Foundations) exam practice — agentic architecture, Claude Code, prompt engineering, tools & MCP, context management. Curated from MIT-licensed community question banks, with per-question attribution.",
       "repo": "quizmill/pack-claude-cert",
@@ -10,6 +11,7 @@
     },
     {
       "id": "claude-cert-pro",
+      "group": "Anthropic",
       "title": "Claude Architect – Professional",
       "description": "Unofficial Claude Certified Architect – Professional (CCAR-P) practice — multiple-choice and multiple-response questions across the seven exam domains, with rationales.",
       "repo": "quizmill/pack-claude-cert-pro",
@@ -17,6 +19,7 @@
     },
     {
       "id": "aws-arch-pro",
+      "group": "AWS",
       "title": "AWS Certified Solutions Architect – Professional",
       "description": "Unofficial hard-mode practice for AWS Certified Solutions Architect – Professional (SAP-C02): multi-account governance, hybrid networking, migrations, DR, security, data, and cost trade-offs.",
       "repo": "quizmill/packs-aws",
@@ -25,6 +28,7 @@
     },
     {
       "id": "aws-genai",
+      "group": "AWS",
       "title": "AWS GenAI Developer Pro",
       "description": "Practice for the AWS Certified Generative AI Developer – Professional (AIP-C01) exam — foundation model integration, RAG, agents, prompt management, security, and observability on AWS. A 30-question sample, three per category across three tiers; the app's upgrade card links to the full 751-question bank, inserted as a separate pack.",
       "repo": "quizmill/packs-aws",
@@ -33,6 +37,7 @@
     },
     {
       "id": "aws-saa",
+      "group": "AWS",
       "title": "AWS Solutions Architect Associate",
       "description": "Unofficial practice for the AWS Certified Solutions Architect – Associate (SAA-C03) exam — secure, resilient, high-performing and cost-optimized architectures. 260 original scenario questions, 65 in each of the four exam domains, each grounded in the AWS documentation.",
       "repo": "quizmill/packs-aws",
@@ -41,6 +46,7 @@
     },
     {
       "id": "aws-clf",
+      "group": "AWS",
       "title": "AWS Cloud Practitioner",
       "description": "Unofficial practice for the AWS Certified Cloud Practitioner (CLF-C02) exam — a 30-question sample across the four exam domains (cloud concepts, security and compliance, cloud technology and services, billing, pricing and support), every question original and grounded in the AWS documentation.",
       "repo": "quizmill/packs-aws",
@@ -49,6 +55,7 @@
     },
     {
       "id": "aws-aif",
+      "group": "AWS",
       "title": "AWS AI Practitioner",
       "description": "Unofficial practice for the AWS Certified AI Practitioner (AIF-C01) exam — AI and ML fundamentals, generative AI, applications of foundation models, responsible AI, and security and governance for AI on AWS. A 30-question sample across the five exam domains and three tiers, every question original and grounded in the AWS documentation; a licence key unlocks the full 200-question bank in place, under the same pack id.",
       "repo": "quizmill/packs-aws",
@@ -57,11 +64,21 @@
     },
     {
       "id": "aws-dea",
+      "group": "AWS",
       "title": "AWS Data Engineer Associate",
       "description": "Unofficial practice for the AWS Certified Data Engineer – Associate (DEA-C01) exam — data ingestion and transformation, data store management, data operations and support, and data security and governance. A 30-question sample across the four exam domains and three tiers, every question original and grounded in the AWS documentation; a licence key unlocks the full 50-question bank in place, under the same pack id.",
       "repo": "quizmill/packs-aws",
       "path": "aws-dea",
       "url": "https://aws-dea.quizmill.dev"
+    },
+    {
+      "id": "aws-scs",
+      "group": "AWS",
+      "title": "AWS Security Specialty",
+      "description": "Unofficial practice for the AWS Certified Security – Specialty (SCS-C03) exam — detection, incident response, infrastructure security, identity and access management, data protection, and security foundations and governance on AWS. A 30-question sample across the six exam domains and three tiers, every question original and grounded in the AWS documentation; a licence key unlocks the full 75-question bank in place, under the same pack id.",
+      "repo": "quizmill/packs-aws",
+      "path": "aws-scs",
+      "url": "https://aws-scs.quizmill.dev"
     },
     {
       "id": "music-theory",
