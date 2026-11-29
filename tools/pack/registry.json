@@ -81,6 +81,24 @@
       "url": "https://aws-scs.quizmill.dev"
     },
     {
+      "id": "aws-dop",
+      "group": "AWS",
+      "title": "AWS DevOps Engineer Professional",
+      "description": "Unofficial practice for the AWS Certified DevOps Engineer – Professional (DOP-C02) exam — CI/CD and deployment strategies, configuration management and infrastructure as code, resilient architectures, monitoring and logging, incident and event response, and security and compliance automation on AWS. A 30-question sample across the six exam domains and three tiers, every question original and grounded in the AWS documentation; a licence key unlocks the full 75-question bank in place, under the same pack id.",
+      "repo": "quizmill/packs-aws",
+      "path": "aws-dop",
+      "url": "https://aws-dop.quizmill.dev"
+    },
+    {
+      "id": "aws-mla",
+      "group": "AWS",
+      "title": "AWS Machine Learning Engineer Associate",
+      "description": "Unofficial practice for the AWS Certified Machine Learning Engineer – Associate (MLA-C02) exam — data preparation for ML and AI, model and foundation model development, deployment and orchestration, and operating, monitoring and securing ML and AI solutions on AWS. A 30-question sample across the four exam domains and three tiers, every question original and grounded in the AWS documentation; a licence key unlocks the full 75-question bank in place, under the same pack id.",
+      "repo": "quizmill/packs-aws",
+      "path": "aws-mla",
+      "url": "https://aws-mla.quizmill.dev"
+    },
+    {
       "id": "music-theory",
       "title": "Music Theory Practice",
       "description": "Visual music-theory practice — read staves, key signatures, intervals and chords. 102 questions across five categories and three levels (Beginner → Advanced); 84 carry generated staff and keyboard diagrams, and four answer with images.",
