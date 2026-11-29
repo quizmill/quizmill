@@ -114,13 +114,19 @@ test.beforeEach(async ({ page }) => {
   hits = [];
   page.on('console', (msg) => consoleText.push(msg.text()));
   await page.goto('/');
-  // Seed only once this first page's app-open effects have run: the sweep
-  // reads the shelf in the same effect pass that records `app_open`, so
-  // from here on it has seen an empty shelf and will not ask about the
-  // pack seeded below (the test's own navigation does that, exactly once).
+  // Seed only once this first page's app-open sweep has read the shelf, so
+  // it has seen an empty one and will not ask about the pack seeded below
+  // (the test's own navigation does that, exactly once). The sweep starts
+  // in the effect pass that records `app_open`, but reads the shelf only
+  // after the library's migration, which holds the library lock: wait for
+  // the event, then for the lock, then one more task for the read itself.
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('quizmill.solar-system-demo.events.v1') ?? ''))
     .toContain('app_open');
+  await page.evaluate(async () => {
+    await navigator.locks.request('quizmill.packLibrary', () => undefined);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 });
 
 test('a stale version: the newer bundle is fetched, Home shows the new count, progress is kept', async ({
