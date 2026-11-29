@@ -149,6 +149,38 @@ describe('PacksPage registry browser — groups', () => {
     expect(groupToggle('anthropic')!.textContent).not.toContain('on your shelf');
   });
 
+  it('points each header at its own list, even when two headings slug alike', async () => {
+    // "C++" and "C#" both slug to "c"; the non-Latin pair both slug to "".
+    await render([
+      listing('cpp-one', { group: 'C++' }),
+      listing('csharp-one', { group: 'C#' }),
+      listing('ja-one', { group: '日本語' }),
+      listing('zh-one', { group: '中文' }),
+    ]);
+    const headers = [
+      ...container.querySelectorAll<HTMLButtonElement>('[data-testid^="registry-group-"]'),
+    ];
+    expect(headers).toHaveLength(4);
+    for (const header of headers) {
+      await act(async () => {
+        header.click();
+      });
+    }
+
+    const controlled = headers.map((h) => h.getAttribute('aria-controls')!);
+    expect(new Set(controlled).size, 'one list id per group').toBe(4);
+    const ids = [...container.querySelectorAll('[id]')].map((el) => el.id);
+    expect(new Set(ids).size, 'no id appears twice on the page').toBe(ids.length);
+
+    const packs = ['cpp-one', 'csharp-one', 'ja-one', 'zh-one'];
+    headers.forEach((header, i) => {
+      const list = container.querySelector(`[id="${header.getAttribute('aria-controls')}"]`);
+      expect(list, `list of ${header.textContent}`).toBeTruthy();
+      expect(list!.querySelectorAll('[data-testid^="registry-listing-"]')).toHaveLength(1);
+      expect(list!.querySelector(`[data-testid="registry-listing-${packs[i]}"]`)).toBeTruthy();
+    });
+  });
+
   it('stays a plain list, with no headers, when no pack is grouped', async () => {
     await render([listing('capitals'), listing('music')]);
     expect(row('capitals')).toBeTruthy();

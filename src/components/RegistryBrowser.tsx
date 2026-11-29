@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { ChevronDown, Download, Search, Store } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import {
@@ -21,7 +21,11 @@ function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-/** A group title as a test id / DOM id fragment. */
+/**
+ * A group title as a readable test id fragment. Lossy ("C++" and "C#"
+ * both give "c", a non-Latin title gives ""), so never a DOM id: those
+ * come from `useId` and the group's position.
+ */
 function groupKey(title: string): string {
   return title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
@@ -106,6 +110,7 @@ export function RegistryBrowser({
 }) {
   const [query, setQuery] = useState('');
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const listIdBase = useId();
 
   const listings = registry?.listings;
   const searching = query.trim() !== '';
@@ -179,7 +184,7 @@ export function RegistryBrowser({
           ) : null}
 
           <div className={grouped ? 'mt-3 flex flex-col gap-2' : 'mt-2'}>
-            {groups.map((group) => {
+            {groups.map((group, index) => {
               if (group.title === null) {
                 return (
                   <div key="ungrouped">
@@ -194,6 +199,7 @@ export function RegistryBrowser({
               }
               const title = group.title;
               const key = groupKey(title);
+              const listId = `${listIdBase}-group-${index}`;
               // A search shows its matches: no tap to see what it found.
               const open = searching || opened.has(title);
               const held = group.listings.filter((l) => heldAs(l.id)).length;
@@ -205,7 +211,7 @@ export function RegistryBrowser({
                       type="button"
                       data-testid={`registry-group-${key}`}
                       aria-expanded={open}
-                      aria-controls={`registry-group-${key}-packs`}
+                      aria-controls={listId}
                       disabled={searching}
                       onClick={() => toggle(title)}
                       className="tap-feedback flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-ink-50 disabled:hover:bg-transparent"
@@ -236,7 +242,7 @@ export function RegistryBrowser({
                   </h3>
                   {open ? (
                     <ul
-                      id={`registry-group-${key}-packs`}
+                      id={listId}
                       className="flex flex-col divide-y divide-ink-100 border-t border-ink-100 px-3"
                     >
                       {rows(group)}
