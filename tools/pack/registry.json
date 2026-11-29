@@ -56,6 +56,14 @@
       "url": "https://aws-aif.quizmill.dev"
     },
     {
+      "id": "aws-soa",
+      "title": "AWS CloudOps Engineer Associate",
+      "description": "Unofficial practice for the AWS Certified CloudOps Engineer – Associate (SOA-C03) exam, formerly SysOps Administrator – Associate — monitoring and remediation, reliability and business continuity, deployment and automation, security and compliance, and networking and content delivery. A 30-question sample across the five exam domains and three tiers, every question original and grounded in the AWS documentation; a licence key unlocks the full 50-question bank in place, under the same pack id.",
+      "repo": "quizmill/packs-aws",
+      "path": "aws-soa",
+      "url": "https://aws-soa.quizmill.dev"
+    },
+    {
       "id": "music-theory",
       "title": "Music Theory Practice",
       "description": "Visual music-theory practice — read staves, key signatures, intervals and chords. 102 questions across five categories and three levels (Beginner → Advanced); 84 carry generated staff and keyboard diagrams, and four answer with images.",
