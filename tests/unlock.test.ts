@@ -495,6 +495,27 @@ describe('unlockPack', () => {
     expect(storage.getItem(licenceKeyStorageKey('solar-system-full'))).toBe(KEY);
   });
 
+  it('tries the key again once the pack is open, when it did not fit before the switch freed room', async () => {
+    // The first write of the key is refused (the outgoing pack's copy still
+    // fills localStorage); after the switch it fits.
+    const setItem = storage.setItem;
+    let refused = 0;
+    storage.setItem = (k: string, v: string) => {
+      if (k === licenceKeyStorageKey('solar-system-full') && refused++ === 0) {
+        throw new DOMException('full', 'QuotaExceededError');
+      }
+      setItem(k, v);
+    };
+    const r = await unlockPack(KEY, {
+      config: CONFIG,
+      buildPackId: 'solar-system-demo',
+      fetchImpl: respond(200, bundle()),
+    });
+    expect(r.ok).toBe(true);
+    expect(refused).toBeGreaterThan(0);
+    expect(storage.getItem(licenceKeyStorageKey('solar-system-full'))).toBe(KEY);
+  });
+
   it('a fetch the signal aborted mid-flight is cancelled, not "offline"', async () => {
     const controller = new AbortController();
     controller.abort();

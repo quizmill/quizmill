@@ -225,14 +225,15 @@ async function restoreBootCopy(buildPackId: string | undefined): Promise<void> {
 /**
  * The library pack whose localStorage copy the boot reads (layout.tsx
  * bootstrap, src/pack/runtime.ts): the pack the pointer names, or — when
- * the pointer names nothing, or the build's own id — the built-in pack's
- * unlocked edition. `buildPackId` is the pack compiled into the deployment;
- * without it only the pointer counts. `index` lets an insert ask about the
- * shelf as it is about to be.
+ * the pointer names nothing, the build's own id, or a pack that has left
+ * the shelf (the boot finds no copy for it and falls through) — the
+ * built-in pack's unlocked edition. `buildPackId` is the pack compiled into
+ * the deployment; without it only the pointer counts. `index` lets an
+ * insert ask about the shelf as it is about to be.
  */
 function bootPackId(buildPackId: string | undefined, index = readIndex()): string | null {
   const pointer = getActivePackPointer();
-  if (pointer !== null && pointer !== buildPackId) return pointer;
+  if (pointer !== null && pointer !== buildPackId && index.some((e) => e.id === pointer)) return pointer;
   return buildPackId !== undefined && index.some((e) => e.id === buildPackId && e.unlockUrl)
     ? buildPackId
     : pointer;
@@ -431,7 +432,11 @@ export async function insertPack(
     ...(packVersion ? { packVersion } : {}),
     ...(opts.unlockUrl ? { unlockUrl: opts.unlockUrl } : {}),
   };
-  const stored = await serial(() => storePack(entry, pack, opts));
+  // `storePack` reports its own failures; what is caught here is the lock
+  // request itself being refused (storage access denied), before it ran.
+  const stored = await serial(() => storePack(entry, pack, opts)).catch(
+    (e: unknown): InsertResult => ({ ok: false, errors: [storageErrorMessage(e)] }),
+  );
   if (!stored.ok) return stored;
   // Ask the browser not to evict a pack unlocked with a licence key under
   // storage pressure — best effort, the answer doesn't change anything here.
@@ -602,10 +607,10 @@ export async function activatePack(
   opts: { signal?: AbortSignal; buildPackId?: string } = {},
 ): Promise<ActivateResult> {
   if (!browser()) return { ok: false, error: 'not in a browser' };
-  return serial(() =>
-    pointAt(id, opts.signal, opts.buildPackId).catch(
-      (e: unknown): ActivateResult => ({ ok: false, error: storageErrorMessage(e) }),
-    ),
+  // Around the whole queued call, so a lock request the browser refuses
+  // (storage access denied) is reported like any other storage failure.
+  return serial(() => pointAt(id, opts.signal, opts.buildPackId)).catch(
+    (e: unknown): ActivateResult => ({ ok: false, error: storageErrorMessage(e) }),
   );
 }
 

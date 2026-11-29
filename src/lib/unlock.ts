@@ -392,6 +392,9 @@ export async function unlockPack(
   const activated = await activatePack(entry.id, { signal, buildPackId: opts.buildPackId });
   if (signal?.aborted) return CANCELLED;
   if (!activated.ok) return fail('storage', activated.error, entry.id, [activated.error]);
+  // Again: the switch moved the previous pack's copy out of localStorage,
+  // so a key that had no room before the pack was opened may fit now.
+  keepKey(entry.id, key);
   recordEvent('pack_unlocked', { pack: entry.id });
   return { ok: true, entry };
 }

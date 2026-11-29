@@ -657,6 +657,27 @@ describe('inserted packs live in IndexedDB', () => {
     expect(requested.length).toBe(5);
   });
 
+  it('a lock the browser refuses to grant is reported, not thrown', async () => {
+    await insertPack(validPack('pack-a'), { buildPackId: BUILD_PACK_ID });
+    vi.stubGlobal('navigator', {
+      locks: {
+        request: () => Promise.reject(new DOMException('The request was denied.', 'SecurityError')),
+      },
+    });
+
+    const inserted = await insertPack(validPack('pack-b'), { buildPackId: BUILD_PACK_ID });
+    expect(inserted.ok).toBe(false);
+    if (inserted.ok) return;
+    expect(inserted.errors[0]).toContain('SecurityError');
+    expect(listInsertedPacks().map((e) => e.id)).toEqual(['pack-a']);
+
+    const activated = await activatePack('pack-a');
+    expect(activated.ok).toBe(false);
+    if (activated.ok) return;
+    expect(activated.error).toContain('SecurityError');
+    expect(getActivePackPointer()).toBeNull();
+  });
+
   it('a switch abandoned before it commits changes nothing', async () => {
     await insertPack(validPack('pack-a'), { buildPackId: BUILD_PACK_ID });
     const controller = new AbortController();

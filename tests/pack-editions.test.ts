@@ -12,7 +12,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
-import { insertedPackKey } from '@/lib/packKeys';
+import { ACTIVE_PACK_ID_KEY, insertedPackKey } from '@/lib/packKeys';
 import {
   activatePack,
   ejectPack,
@@ -334,6 +334,21 @@ describe('the unlocked edition’s boot copy, with packs in IndexedDB', () => {
     await activatePack(null, { buildPackId: BUILD });
     storage.removeItem(insertedPackKey(BUILD));
 
+    await migrateInsertedPacks(BUILD);
+    expect(copyCount(BUILD)).toBe(7);
+  });
+
+  it('stays, and is put back, when the pointer names a pack that is no longer on the shelf', async () => {
+    await unlock(7);
+    await activatePack(null, { buildPackId: BUILD });
+    // A pointer left behind at a pack that is gone: the boot finds no copy
+    // for it and reads the unlocked edition's instead.
+    storage.setItem(ACTIVE_PACK_ID_KEY, 'gone-pack');
+
+    await migrateInsertedPacks(BUILD);
+    expect(copyCount(BUILD)).toBe(7);
+
+    storage.removeItem(insertedPackKey(BUILD));
     await migrateInsertedPacks(BUILD);
     expect(copyCount(BUILD)).toBe(7);
   });
