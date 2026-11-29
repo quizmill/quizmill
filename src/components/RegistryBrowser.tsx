@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Download, Search, Store } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import {
@@ -79,12 +79,63 @@ function ListingRow({
           </Button>
         )}
       </div>
-      {l.description ? (
-        <p className="mt-1.5 line-clamp-3 pl-6 text-xs leading-relaxed text-ink-600">
-          {l.description}
-        </p>
-      ) : null}
+      {l.description ? <ListingDescription packId={l.id} text={l.description} /> : null}
     </li>
+  );
+}
+
+/**
+ * A pack's description: three lines, and when that cuts it off, a
+ * More/Less toggle so the rest can be read in place. Whether it is cut
+ * off is measured, not guessed from its length — the same text fits on a
+ * wide screen and overflows on a phone.
+ */
+function ListingDescription({ packId, text }: { packId: string; text: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const id = useId();
+  const [expanded, setExpanded] = useState(false);
+  const [cutOff, setCutOff] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    // Opened, nothing is clamped to measure: the toggle stays to fold it.
+    if (!el || expanded) return;
+    const measure = () => setCutOff(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    // A rotation or a resize re-wraps the text.
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [text, expanded]);
+
+  return (
+    <div className="mt-1.5 pl-6">
+      <p
+        ref={ref}
+        id={id}
+        data-testid={`registry-description-${packId}`}
+        className={
+          expanded
+            ? 'text-xs leading-relaxed text-ink-600'
+            : 'line-clamp-3 text-xs leading-relaxed text-ink-600'
+        }
+      >
+        {text}
+      </p>
+      {cutOff ? (
+        <button
+          type="button"
+          data-testid={`registry-description-more-${packId}`}
+          aria-expanded={expanded}
+          aria-controls={id}
+          onClick={() => setExpanded((cur) => !cur)}
+          className="tap-feedback -ml-1 mt-0.5 rounded-sm px-1 py-1 text-xs font-semibold text-brand-700 hover:underline"
+        >
+          {expanded ? 'Less' : 'More'}
+        </button>
+      ) : null}
+    </div>
   );
 }
 

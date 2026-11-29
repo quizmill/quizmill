@@ -192,6 +192,75 @@ describe('PacksPage registry browser — groups', () => {
   });
 });
 
+describe('PacksPage registry browser — long descriptions', () => {
+  const LONG = `${'A description that runs well past three lines. '.repeat(8)}The very end.`;
+  const proto = HTMLElement.prototype;
+  let saved: (PropertyDescriptor | undefined)[];
+
+  // happy-dom lays nothing out: stand in for it. A clamped paragraph is
+  // three lines (60px) tall; its text needs 20px per 60 characters.
+  beforeEach(() => {
+    saved = [
+      Object.getOwnPropertyDescriptor(proto, 'scrollHeight'),
+      Object.getOwnPropertyDescriptor(proto, 'clientHeight'),
+    ];
+    const needs = (el: HTMLElement) => Math.ceil((el.textContent ?? '').length / 60) * 20;
+    Object.defineProperty(proto, 'scrollHeight', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return needs(this);
+      },
+    });
+    Object.defineProperty(proto, 'clientHeight', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.className.includes('line-clamp') ? Math.min(60, needs(this)) : needs(this);
+      },
+    });
+  });
+
+  afterEach(() => {
+    for (const [i, name] of (['scrollHeight', 'clientHeight'] as const).entries()) {
+      if (saved[i]) Object.defineProperty(proto, name, saved[i]!);
+      else delete (proto as unknown as Record<string, unknown>)[name];
+    }
+  });
+
+  const more = (id: string) => q<HTMLButtonElement>(`registry-description-more-${id}`);
+  const text = (id: string) => q<HTMLElement>(`registry-description-${id}`);
+
+  it('lets the reader open a description that is cut off, and fold it again', async () => {
+    await render([listing('long', { description: LONG }), listing('short')]);
+
+    expect(text('long')!.className).toContain('line-clamp-3');
+    const button = more('long');
+    expect(button, 'a way to read the rest').toBeTruthy();
+    expect(button!.textContent).toContain('More');
+    expect(button!.getAttribute('aria-expanded')).toBe('false');
+    expect(button!.getAttribute('aria-controls')).toBe(text('long')!.id);
+
+    await act(async () => {
+      button!.click();
+    });
+    expect(text('long')!.className, 'no longer clamped').not.toContain('line-clamp');
+    expect(text('long')!.textContent).toContain('The very end.');
+    expect(more('long')!.textContent).toContain('Less');
+    expect(more('long')!.getAttribute('aria-expanded')).toBe('true');
+
+    await act(async () => {
+      more('long')!.click();
+    });
+    expect(text('long')!.className).toContain('line-clamp-3');
+    expect(more('long')!.textContent).toContain('More');
+  });
+
+  it('offers nothing to open on a description that already fits', async () => {
+    await render([listing('long', { description: LONG }), listing('short')]);
+    expect(text('short')!.textContent).toBe('About short.');
+    expect(more('short')).toBeNull();
+  });
+});
+
 describe('PacksPage registry browser — search', () => {
   it('finds packs across folded groups and shows them without a tap', async () => {
     await render(GROUPED);
