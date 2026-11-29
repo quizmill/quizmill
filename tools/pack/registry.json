@@ -72,6 +72,15 @@
       "url": "https://aws-dva.quizmill.dev"
     },
     {
+      "id": "aws-dea",
+      "group": "AWS",
+      "title": "AWS Data Engineer Associate",
+      "description": "Unofficial practice for the AWS Certified Data Engineer – Associate (DEA-C01) exam — data ingestion and transformation, data store management, data operations and support, and data security and governance. A 30-question sample across the four exam domains and three tiers, every question original and grounded in the AWS documentation; a licence key unlocks the full 50-question bank in place, under the same pack id.",
+      "repo": "quizmill/packs-aws",
+      "path": "aws-dea",
+      "url": "https://aws-dea.quizmill.dev"
+    },
+    {
       "id": "aws-scs",
       "group": "AWS",
       "title": "AWS Security Specialty",
