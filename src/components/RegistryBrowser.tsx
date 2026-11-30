@@ -115,11 +115,7 @@ function ListingDescription({ packId, text }: { packId: string; text: string }) 
         ref={ref}
         id={id}
         data-testid={`registry-description-${packId}`}
-        className={
-          expanded
-            ? 'text-xs leading-relaxed text-ink-600'
-            : 'line-clamp-3 text-xs leading-relaxed text-ink-600'
-        }
+        className={`${expanded ? '' : 'line-clamp-3 '}text-xs leading-relaxed text-ink-600`}
       >
         {text}
       </p>
@@ -282,11 +278,7 @@ export function RegistryBrowser({
                       {searching ? null : (
                         <ChevronDown
                           aria-hidden
-                          className={
-                            open
-                              ? 'h-5 w-5 shrink-0 rotate-180 text-ink-400 transition-transform'
-                              : 'h-5 w-5 shrink-0 text-ink-400 transition-transform'
-                          }
+                          className={`h-5 w-5 shrink-0 ${open ? 'rotate-180 ' : ''}text-ink-400 transition-transform`}
                         />
                       )}
                     </button>

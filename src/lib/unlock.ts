@@ -107,8 +107,7 @@ export function resolveUnlockConfig(
   upgrade: Pick<PackUpgrade, 'packId' | 'unlockUrl'> | undefined,
   envUrl: string | undefined,
 ): UnlockConfig {
-  const fromEnv = envUrl?.trim();
-  const unlockUrl = upgrade?.unlockUrl || (fromEnv ? fromEnv : DEFAULT_UNLOCK_URL);
+  const unlockUrl = upgrade?.unlockUrl || envUrl?.trim() || DEFAULT_UNLOCK_URL;
   return { unlockUrl, ...(upgrade?.packId ? { packId: upgrade.packId } : {}) };
 }
 
@@ -221,10 +220,8 @@ const CANCELLED = { ok: false, reason: 'cancelled', message: '' } as const satis
 
 /** The version an `ETag: "<version>"` header names, or undefined. */
 function etagVersion(res: Response): string | undefined {
-  const etag = res.headers.get('etag')?.trim().replace(/^W\//, '');
-  if (!etag) return undefined;
-  const version = etag.replace(/^"|"$/g, '');
-  return version ? version : undefined;
+  const version = res.headers.get('etag')?.trim().replace(/^W\//, '').replace(/^"|"$/g, '');
+  return version || undefined;
 }
 
 /**
