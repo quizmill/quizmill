@@ -38,6 +38,7 @@
 import { validatePack } from '../../tools/pack/schema';
 import { dropPackAssets } from '@/lib/packAssets';
 import {
+  asStoredPack,
   deleteStoredPack,
   isQuotaError,
   packStoreAvailable,
@@ -160,7 +161,7 @@ export function listInsertedPacks(): PackLibraryEntry[] {
 
 /** Whether a pack is on the shelf — the index, read synchronously. */
 export function hasInsertedPack(id: string): boolean {
-  return browser() && readIndex().some((e) => e.id === id);
+  return browser() && entryFor(id) !== undefined;
 }
 
 /** The localStorage copy of a pack (the active mirror, or a pack kept
@@ -168,9 +169,7 @@ export function hasInsertedPack(id: string): boolean {
 function readLocalPack(id: string): ActivePack | null {
   try {
     const raw = window.localStorage.getItem(insertedPackKey(id));
-    if (!raw) return null;
-    const pack = JSON.parse(raw) as ActivePack;
-    return pack && typeof pack === 'object' && pack.manifest ? pack : null;
+    return raw ? asStoredPack(JSON.parse(raw)) : null;
   } catch {
     return null;
   }
@@ -454,7 +453,7 @@ async function storePack(
   entry: PackLibraryEntry,
   pack: ActivePack,
   opts: { buildPackId: string; onlyIfOnShelf?: boolean; signal?: AbortSignal },
-): Promise<{ ok: true } | { ok: false; errors: string[]; reason?: 'ejected' | 'cancelled' }> {
+): Promise<{ ok: true } | Extract<InsertResult, { ok: false }>> {
   const key = insertedPackKey(entry.id);
   let ls: Storage | null = null;
   let inStore = false;

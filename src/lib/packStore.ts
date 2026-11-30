@@ -71,13 +71,18 @@ export async function packStoreAvailable(): Promise<boolean> {
   return db !== null;
 }
 
+/** `value` when it has a stored pack's shape (an object with a manifest),
+ *  else null — for the IndexedDB record and the localStorage copy alike. */
+export function asStoredPack(value: unknown): ActivePack | null {
+  return value && typeof value === 'object' && (value as ActivePack).manifest
+    ? (value as ActivePack)
+    : null;
+}
+
 /** The stored pack, or null when absent, unreadable or IndexedDB is out. */
 export async function readStoredPack(id: string): Promise<ActivePack | null> {
   try {
-    const pack = await run<unknown>('readonly', (s) => s.get(id));
-    return pack && typeof pack === 'object' && (pack as ActivePack).manifest
-      ? (pack as ActivePack)
-      : null;
+    return asStoredPack(await run<unknown>('readonly', (s) => s.get(id)));
   } catch {
     return null;
   }
