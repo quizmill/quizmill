@@ -117,6 +117,31 @@ function writeJson<T>(key: string, value: T): void {
   window.localStorage.setItem(key, JSON.stringify(value));
 }
 
+/**
+ * Replace (or append) the row for `questionId` in a one-row-per-question
+ * table, or remove it when `entry` is null, then save and announce
+ * `change`. Removing a row that isn't there writes and announces nothing.
+ */
+function putQuestionRow<T extends { questionId: string }>(
+  rows: T[],
+  save: (rows: T[]) => void,
+  questionId: string,
+  entry: T | null,
+  change: Mutation,
+): void {
+  const idx = rows.findIndex((r) => r.questionId === questionId);
+  if (entry === null) {
+    if (idx < 0) return;
+    rows.splice(idx, 1);
+  } else if (idx >= 0) {
+    rows[idx] = entry;
+  } else {
+    rows.push(entry);
+  }
+  save(rows);
+  notify(change);
+}
+
 // ---- prefs (local-only UI preferences; deliberately not synced) ----
 
 export interface PackPrefs {
@@ -362,15 +387,12 @@ export function recordVote(
   comment?: string,
   now: number = Date.now(),
 ): void {
-  const all = loadVotes();
-  const idx = all.findIndex((v) => v.questionId === questionId);
   if (vote === null) {
-    if (idx >= 0) {
-      all.splice(idx, 1);
-      saveVotes(all);
-      notify({ table: 'votes', op: 'delete', questionId });
-    }
-    return;
+    return putQuestionRow(loadVotes(), saveVotes, questionId, null, {
+      table: 'votes',
+      op: 'delete',
+      questionId,
+    });
   }
   const entry: QuestionVote = {
     questionId,
@@ -378,10 +400,7 @@ export function recordVote(
     votedAt: now,
     ...(vote === 'down' && comment ? { comment } : {}),
   };
-  if (idx >= 0) all[idx] = entry;
-  else all.push(entry);
-  saveVotes(all);
-  notify({ table: 'votes', row: entry });
+  putQuestionRow(loadVotes(), saveVotes, questionId, entry, { table: 'votes', row: entry });
 }
 
 // ---- question notes ----
@@ -412,22 +431,16 @@ export function recordNote(
   text: string | null,
   now: number = Date.now(),
 ): void {
-  const all = loadNotes();
-  const idx = all.findIndex((n) => n.questionId === questionId);
   const trimmed = (text?.trim() ?? '').slice(0, MAX_NOTE_TEXT_LENGTH);
   if (trimmed === '') {
-    if (idx >= 0) {
-      all.splice(idx, 1);
-      saveNotes(all);
-      notify({ table: 'notes', op: 'delete', questionId });
-    }
-    return;
+    return putQuestionRow(loadNotes(), saveNotes, questionId, null, {
+      table: 'notes',
+      op: 'delete',
+      questionId,
+    });
   }
   const entry: QuestionNote = { questionId, text: trimmed, updatedAt: now };
-  if (idx >= 0) all[idx] = entry;
-  else all.push(entry);
-  saveNotes(all);
-  notify({ table: 'notes', row: entry });
+  putQuestionRow(loadNotes(), saveNotes, questionId, entry, { table: 'notes', row: entry });
 }
 
 export function getNote(questionId: string): QuestionNote | undefined {
@@ -483,14 +496,18 @@ export function recordEvent(
  */
 export function clearAll(): void {
   if (!browser()) return;
-  window.localStorage.removeItem(SESSIONS_KEY);
-  window.localStorage.removeItem(ATTEMPTS_KEY);
-  window.localStorage.removeItem(ACHIEVEMENTS_KEY);
-  window.localStorage.removeItem(VOTES_KEY);
-  window.localStorage.removeItem(NOTES_KEY);
-  window.localStorage.removeItem(EVENTS_KEY);
-  window.localStorage.removeItem(PREFS_KEY);
-  window.localStorage.removeItem(SCRATCHPAD_KEY);
+  for (const key of [
+    SESSIONS_KEY,
+    ATTEMPTS_KEY,
+    ACHIEVEMENTS_KEY,
+    VOTES_KEY,
+    NOTES_KEY,
+    EVENTS_KEY,
+    PREFS_KEY,
+    SCRATCHPAD_KEY,
+  ]) {
+    window.localStorage.removeItem(key);
+  }
   notify({ table: 'clear-all' });
 }
 

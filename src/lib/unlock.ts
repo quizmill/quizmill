@@ -46,12 +46,6 @@ import { cachePackAssets } from './packAssets';
 import { activatePack, getInsertedPack, insertPack, type PackLibraryEntry } from './packLibrary';
 import { isStorageErrorMessage } from './packStore';
 
-/** The route a licence-key link opens; the key rides in its fragment. */
-export const UNLOCK_PATH = '/unlock';
-
-/** Build-time override of the default unlock endpoint. */
-export const UNLOCK_URL_ENV = 'NEXT_PUBLIC_UNLOCK_URL';
-
 /** The hosted unlock service every build talks to unless told otherwise. */
 export const DEFAULT_UNLOCK_URL = 'https://sync.quizmill.dev';
 
