@@ -63,6 +63,15 @@
       "url": "https://aws-aif.quizmill.dev"
     },
     {
+      "id": "aws-dva",
+      "group": "AWS",
+      "title": "AWS Developer Associate",
+      "description": "Unofficial practice for the AWS Certified Developer – Associate (DVA-C03) exam — developing with AWS services, security, testing and deployment, and troubleshooting and optimization, including the AI-assisted development and AI security that are new in C03. A 30-question sample across the four exam domains and three tiers, every question original and grounded in the AWS documentation; a licence key unlocks the full 113-question bank in place, under the same pack id.",
+      "repo": "quizmill/packs-aws",
+      "path": "aws-dva",
+      "url": "https://aws-dva.quizmill.dev"
+    },
+    {
       "id": "aws-dea",
       "group": "AWS",
       "title": "AWS Data Engineer Associate",
