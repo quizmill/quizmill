@@ -84,18 +84,22 @@ export interface CheckPlan {
   minutes: number;
 }
 
+/** What a time budget is converted into questions with: the real exam's
+ *  length and duration, when the pack declares them. */
+type ExamPace = Pick<ExamGoal, 'questionCount'> & { durationMinutes?: number };
+
+const sum = (xs: readonly number[]): number => xs.reduce((s, v) => s + v, 0);
+
 /** Blueprint share per domain: weights when any are set, else bank
  *  size, else equal — readiness.ts's rule, over the live domains only. */
 function shares(domains: readonly ReadinessDomainInput[]): number[] {
   const weight = domains.map((d) => Math.max(0, d.weight));
   const available = domains.map((d) => Math.max(0, d.available));
   const pick = weight.some((w) => w > 0) ? weight : available;
-  const total = pick.reduce((s, v) => s + v, 0);
+  const total = sum(pick);
   if (total <= 0) return domains.map(() => 1 / Math.max(1, domains.length));
   return pick.map((v) => v / total);
 }
-
-const sum = (xs: readonly number[]): number => xs.reduce((s, v) => s + v, 0);
 
 /**
  * Split `count` questions across the domains: each gets at least its
@@ -163,9 +167,7 @@ function allocate(
 /** Minutes one question takes at the real exam's pace — what a time
  *  budget is converted into questions with. A minute a question when
  *  the pack declares no pace. */
-export function checkPace(
-  exam: Pick<ExamGoal, 'questionCount'> & { durationMinutes?: number },
-): number {
+export function checkPace(exam: ExamPace): number {
   return exam.questionCount && exam.durationMinutes
     ? exam.durationMinutes / exam.questionCount
     : CHECK_DEFAULT_MINUTES_PER_QUESTION;
@@ -202,7 +204,7 @@ export function checkFloorFor(
  */
 export function planCheck(
   domains: readonly ReadinessDomainInput[],
-  exam: Pick<ExamGoal, 'questionCount'> & { durationMinutes?: number },
+  exam: ExamPace,
   opts: { floor?: number; minutes?: number } = {},
 ): CheckPlan | null {
   const wanted = opts.floor ?? CHECK_DOMAIN_FLOOR;
@@ -229,7 +231,7 @@ export function planCheck(
  */
 export function recommendedCheckMinutes(
   domains: readonly ReadinessDomainInput[],
-  exam: Pick<ExamGoal, 'questionCount'> & { durationMinutes?: number },
+  exam: ExamPace,
   budgets: readonly number[] = CHECK_BUDGETS_MINUTES,
 ): number {
   for (const minutes of budgets) {
