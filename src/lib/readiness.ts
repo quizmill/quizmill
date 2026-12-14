@@ -170,6 +170,22 @@ export function latestColdLook(
 
 const pct = (frac: number) => Math.round(frac * 100);
 
+const sum = (xs: readonly number[]): number => xs.reduce((s, v) => s + v, 0);
+
+/**
+ * Each domain's normalised share of the exam, in `domains` order: the
+ * blueprint weights when any is set; with no blueprint, bank size, so
+ * larger domains count for more; with no bank either, equal shares.
+ */
+export function blueprintShares(domains: readonly ReadinessDomainInput[]): number[] {
+  const weight = domains.map((d) => Math.max(0, d.weight));
+  const available = domains.map((d) => Math.max(0, d.available));
+  const pick = weight.some((w) => w > 0) ? weight : available;
+  const total = sum(pick);
+  if (total <= 0) return domains.map(() => 1 / domains.length);
+  return pick.map((v) => v / total);
+}
+
 interface Tally {
   attempted: number;
   correct: number;
@@ -273,15 +289,7 @@ export function computeReadiness(
 
   const bySubject = tallyBySubject(latestColdLook(attempts, inScope));
 
-  // Normalise weights across the domains we were given; if every weight is 0
-  // (no blueprint), fall back to bank size so larger domains count for more.
-  const totalWeight = domains.reduce((s, d) => s + Math.max(0, d.weight), 0);
-  const totalAvailable = domains.reduce((s, d) => s + Math.max(0, d.available), 0);
-  const shareOf = (d: ReadinessDomainInput): number => {
-    if (totalWeight > 0) return Math.max(0, d.weight) / totalWeight;
-    if (totalAvailable > 0) return Math.max(0, d.available) / totalAvailable;
-    return domains.length ? 1 / domains.length : 0;
-  };
+  const share = blueprintShares(domains);
 
   const passFrac = goal.passPct / 100;
   /** First attempts a domain needs before it's judged — the sample floor,
@@ -290,7 +298,7 @@ export function computeReadiness(
     Math.min(minDomainSample, Math.max(1, d.available));
 
   // Built in `domains` order, so domainReports[i] reports domains[i].
-  const domainReports: DomainReadiness[] = domains.map((d) => {
+  const domainReports: DomainReadiness[] = domains.map((d, i) => {
     const agg = bySubject.get(d.key) ?? NO_TALLY;
     const judged = agg.attempted >= gateOf(d);
     const accFrac = agg.attempted ? agg.correct / agg.attempted : 0;
@@ -305,7 +313,7 @@ export function computeReadiness(
     return {
       key: d.key,
       label: d.label,
-      weightPct: pct(shareOf(d)),
+      weightPct: pct(share[i]),
       attempted: agg.attempted,
       correct: agg.correct,
       accuracyPct: pct(accFrac),
@@ -320,8 +328,7 @@ export function computeReadiness(
   // Overall estimate: weighted over JUDGED domains only, renormalised. The
   // band sums each domain's weighted Wilson bounds — a conservative,
   // monotone combination (not a rigorous joint CI, but honest and stable).
-  const judged = domains.filter((_, i) => domainReports[i].judged);
-  const judgedWeight = judged.reduce((s, d) => s + shareOf(d), 0);
+  const judgedWeight = domainReports.reduce((s, r, i) => (r.judged ? s + share[i] : s), 0);
   const judgedWeightPct = pct(judgedWeight);
 
   let estimatePct = 0;
@@ -331,10 +338,9 @@ export function computeReadiness(
     let est = 0;
     let lo = 0;
     let hi = 0;
-    domains.forEach((d, i) => {
-      const r = domainReports[i];
+    domainReports.forEach((r, i) => {
       if (!r.judged) return;
-      const w = shareOf(d) / judgedWeight; // renormalise to the judged set
+      const w = share[i] / judgedWeight; // renormalise to the judged set
       est += w * (r.accuracyPct / 100);
       lo += w * (r.lowPct / 100);
       hi += w * (r.highPct / 100);
@@ -360,7 +366,6 @@ export function computeReadiness(
   const nudges: (ReadinessNudge & { urgency: number })[] = [];
   domains.forEach((d, i) => {
     const r = domainReports[i];
-    const share = shareOf(d);
     if (r.status === 'untested' || r.status === 'thin') {
       const gate = gateOf(d);
       const deficit = Math.max(0, (gate - r.attempted) / gate);
@@ -374,7 +379,7 @@ export function computeReadiness(
           r.attempted === 0
             ? `Untested — ${r.weightPct}% of the exam, no questions answered yet`
             : `Only ${r.attempted} seen — not enough to judge ${r.weightPct}% of the exam`,
-        urgency: share * passFrac * deficit * COVER_SPECULATION,
+        urgency: share[i] * passFrac * deficit * COVER_SPECULATION,
       });
     } else if (r.status === 'weak') {
       nudges.push({
@@ -384,7 +389,7 @@ export function computeReadiness(
         kind: 'improve',
         accuracyPct: r.accuracyPct,
         reason: `${r.accuracyPct}% so far — below the ${goal.passPct}% pass line (${r.weightPct}% of the exam)`,
-        urgency: share * Math.max(0, (goal.passPct - r.accuracyPct) / 100),
+        urgency: share[i] * Math.max(0, (goal.passPct - r.accuracyPct) / 100),
       });
     }
   });

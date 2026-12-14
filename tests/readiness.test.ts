@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Attempt } from '@/data/types';
 import {
+  blueprintShares,
   coldLookByCategory,
   computeReadiness,
   wilsonInterval,
@@ -164,6 +165,28 @@ describe('computeReadiness — verdict from the confidence band', () => {
     expect(r.estimatePct).toBeLessThan(GOAL.passPct); // estimate below pass
     expect(r.highPct).toBeGreaterThanOrEqual(GOAL.passPct); // band still reaches above
     expect(r.verdict).toBe('borderline');
+  });
+});
+
+describe('blueprintShares', () => {
+  const d = (weight: number, available: number): ReadinessDomainInput => ({
+    key: `k${weight}-${available}`,
+    label: 'K',
+    weight,
+    available,
+  });
+
+  it('normalises the weights when any is set', () => {
+    expect(blueprintShares([d(3, 10), d(1, 90)])).toEqual([0.75, 0.25]);
+  });
+
+  it('falls back to bank size, then to equal shares', () => {
+    expect(blueprintShares([d(0, 30), d(0, 10)])).toEqual([0.75, 0.25]);
+    expect(blueprintShares([d(0, 0), d(0, 0), d(0, 0), d(0, 0)])).toEqual([0.25, 0.25, 0.25, 0.25]);
+  });
+
+  it('is empty for no domains', () => {
+    expect(blueprintShares([])).toEqual([]);
   });
 });
 

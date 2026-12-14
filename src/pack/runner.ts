@@ -254,12 +254,13 @@ export interface BuildAttemptArgs {
  *  a parked tab, not an hour of thought. */
 const MAX_TIME_TAKEN_SECONDS = 3600;
 
+/** Whole seconds from `from` to `now`, clamped to [0, MAX_TIME_TAKEN_SECONDS]. */
+function clampedSecondsSince(from: number, now: number): number {
+  return Math.min(MAX_TIME_TAKEN_SECONDS, Math.max(0, Math.round((now - from) / 1000)));
+}
+
 export function buildAttempt(args: BuildAttemptArgs): Attempt {
   const { state, question, selected, categoryKey, now, attemptId } = args;
-  const measured = Math.min(
-    MAX_TIME_TAKEN_SECONDS,
-    Math.max(0, Math.round((now - state.questionShownAt) / 1000)),
-  );
   return {
     id: attemptId,
     sessionId: state.sessionId,
@@ -269,7 +270,7 @@ export function buildAttempt(args: BuildAttemptArgs): Attempt {
     // stays a plain string so storage/sync/stats read it unchanged.
     selectedAnswer: encodeSelection(question, selected),
     isCorrect: gradeSelection(question, selected),
-    timeTakenSeconds: args.timeTakenSeconds ?? measured,
+    timeTakenSeconds: args.timeTakenSeconds ?? clampedSecondsSince(state.questionShownAt, now),
     // Subject is the engine type — packs store the category key here.
     subject: categoryKey,
     // Per-question rescue: pack questions are self-contained, so a
@@ -379,5 +380,5 @@ export function moveToNext(state: RunnerState, now: number = Date.now()): Runner
 /** Seconds spent on the feedback/explanation screen after an answer,
  *  clamped like timeTakenSeconds so a parked tab can't skew analysis. */
 export function feedbackSecondsSince(answeredAt: number, now: number = Date.now()): number {
-  return Math.min(MAX_TIME_TAKEN_SECONDS, Math.max(0, Math.round((now - answeredAt) / 1000)));
+  return clampedSecondsSince(answeredAt, now);
 }
