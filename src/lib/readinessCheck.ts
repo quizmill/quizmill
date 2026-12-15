@@ -38,6 +38,7 @@
  */
 import type { Attempt, Session, SessionMode } from '@/data/types';
 import {
+  blueprintShares,
   computeReadiness,
   verdictFor,
   wilsonInterval,
@@ -90,17 +91,6 @@ type ExamPace = Pick<ExamGoal, 'questionCount'> & { durationMinutes?: number };
 
 const sum = (xs: readonly number[]): number => xs.reduce((s, v) => s + v, 0);
 
-/** Blueprint share per domain: weights when any are set, else bank
- *  size, else equal — readiness.ts's rule, over the live domains only. */
-function shares(domains: readonly ReadinessDomainInput[]): number[] {
-  const weight = domains.map((d) => Math.max(0, d.weight));
-  const available = domains.map((d) => Math.max(0, d.available));
-  const pick = weight.some((w) => w > 0) ? weight : available;
-  const total = sum(pick);
-  if (total <= 0) return domains.map(() => 1 / Math.max(1, domains.length));
-  return pick.map((v) => v / total);
-}
-
 /**
  * Split `count` questions across the domains: each gets at least its
  * floor (capped at what it holds), the rest follows the blueprint
@@ -121,7 +111,7 @@ function allocate(
 ): number[] {
   const cap = domains.map((d) => Math.max(0, d.available));
   const base = cap.map((c) => Math.min(floor, c));
-  const share = shares(domains);
+  const share = blueprintShares(domains);
   const take = (level: number): number[] =>
     base.map((b, i) => Math.min(cap[i], Math.max(b, level * share[i])));
 
@@ -218,7 +208,7 @@ export function planCheck(
   const floor = checkFloorFor(live, count, wanted);
 
   const alloc = allocate(live, count, floor);
-  const share = shares(live);
+  const share = blueprintShares(live);
   const perDomain = live.map((d, i) => ({ key: d.key, count: alloc[i], share: share[i] }));
   return { count, perDomain, floor, minutes };
 }

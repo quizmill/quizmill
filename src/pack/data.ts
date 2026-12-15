@@ -319,11 +319,10 @@ export const PACK_PAPER_BY_QUESTION_ID: Record<string, string> = Object.fromEntr
   packQuestions.flatMap((q) => (q.paperId ? [[q.id, q.paperId] as const] : [])),
 );
 export const packScenarios = activeScenarios;
-export const packConcepts = activeConcepts;
 
 /** Concept lookup by id, for the post-answer "Learn" card. */
 export const PACK_CONCEPT_BY_ID: Record<string, PackConcept> = Object.fromEntries(
-  packConcepts.map((c) => [c.id, c]),
+  activeConcepts.map((c) => [c.id, c]),
 );
 
 /** Chip-friendly label per category key. */
