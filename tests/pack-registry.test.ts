@@ -90,7 +90,9 @@ describe('builtinRegistry', () => {
 
   it('lists every published AWS cert pack', () => {
     const ids = builtinRegistry().map((p) => p.id);
-    expect(ids).toEqual(expect.arrayContaining(['aws-arch-pro', 'aws-genai', 'aws-saa', 'aws-clf', 'aws-aif', 'aws-dea', 'aws-scs', 'aws-dop', 'aws-mla']));
+    expect(ids).toEqual(
+      expect.arrayContaining(['aws-arch-pro', 'aws-genai', 'aws-saa', 'aws-clf', 'aws-aif', 'aws-soa', 'aws-dea', 'aws-scs', 'aws-dop', 'aws-mla']),
+    );
   });
 
   it('lists each pack once — ids and install sources (repo + path) are unique', () => {
@@ -102,7 +104,7 @@ describe('builtinRegistry', () => {
 
   it('points the AWS packs at their directory in the shared repo', () => {
     const aws = builtinRegistry().filter((p) => p.id.startsWith('aws-'));
-    expect(aws).toHaveLength(9);
+    expect(aws).toHaveLength(10);
     for (const p of aws) {
       expect(p).toMatchObject({ repo: 'quizmill/packs-aws', path: p.id });
     }
