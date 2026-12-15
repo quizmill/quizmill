@@ -85,7 +85,14 @@ describe('registry groups', () => {
     const groups = groupListings(builtinRegistry());
     const byTitle = new Map(groups.map((g) => [g.title, g.listings.map((l) => l.id)]));
     expect(byTitle.get('AWS')).toEqual(expect.arrayContaining(['aws-saa', 'aws-clf']));
-    expect(byTitle.get('Anthropic')).toEqual(['claude-cert', 'claude-cert-pro']);
+    // Shelf order follows the certification ladder: Associate, Developer,
+    // then the two Architect tiers.
+    expect(byTitle.get('Anthropic')).toEqual([
+      'claude-cert-associate',
+      'claude-cert-developer',
+      'claude-cert',
+      'claude-cert-pro',
+    ]);
     expect(byTitle.get(null)).toContain('world-capitals');
   });
 
