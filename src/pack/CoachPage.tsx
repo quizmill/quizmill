@@ -38,7 +38,7 @@ import {
   correctKeysOf,
   isMatching,
   isMultiAnswer,
-  packQuestions,
+  PACK_QUESTION_BY_ID,
   packScenarios,
   PACK_CATEGORY_LABEL,
   PACK_CONCEPT_BY_ID,
@@ -127,10 +127,6 @@ export function CoachPage() {
   }, [setTarget]);
 
   const days = useMemo(() => groupSessionsByDay(sessions, attempts), [sessions, attempts]);
-  const questionById = useMemo(
-    () => new Map(packQuestions.map((q) => [q.id, q])),
-    [],
-  );
 
   function open(t: Target) {
     window.location.hash = hashFor(t);
@@ -166,7 +162,7 @@ export function CoachPage() {
           key={`day-${day.dayKey}`}
           eyebrow={`${day.sessions.length} ${day.sessions.length === 1 ? 'session' : 'sessions'}`}
           title={DAY_FORMAT.format(day.date)}
-          replay={dayReplay(day, questionById)}
+          replay={dayReplay(day, PACK_QUESTION_BY_ID)}
           sessionsById={new Map(day.sessions.map((s) => [s.session.id, s]))}
           allAttempts={attempts}
           onBack={close}
@@ -188,7 +184,7 @@ export function CoachPage() {
           key={`session-${found.session.id}`}
           eyebrow={`${DAY_FORMAT.format(started)} · ${TIME_FORMAT.format(started)}`}
           title={SESSION_MODE_LABEL[found.mode]}
-          replay={sessionReplay(found.attempts, questionById)}
+          replay={sessionReplay(found.attempts, PACK_QUESTION_BY_ID)}
           sessionsById={new Map([[found.session.id, found]])}
           allAttempts={attempts}
           abandoned={found.abandoned}

@@ -1,8 +1,7 @@
 'use client';
 
-import { useMemo } from 'react';
 import { useQuestionVotes } from '@/lib/useStorage';
-import { packQuestions } from '@/pack/data';
+import { PACK_QUESTION_BY_ID } from '@/pack/data';
 
 /**
  * Settings extra: a browser over downvoted questions, so a pack author
@@ -13,10 +12,6 @@ export function DownvoteBrowser() {
   const { votesList } = useQuestionVotes();
   const ups = votesList.filter((v) => v.vote === 'up').length;
   const downs = votesList.filter((v) => v.vote === 'down');
-  const byId = useMemo(
-    () => new Map(packQuestions.map((q) => [q.id, q])),
-    [],
-  );
 
   return (
     <div className="mt-4 rounded-lg border border-brand-200 bg-surface p-3 text-sm">
@@ -37,7 +32,7 @@ export function DownvoteBrowser() {
           className="mt-2 flex flex-col gap-2"
         >
           {downs.map((v) => {
-            const q = byId.get(v.questionId);
+            const q = PACK_QUESTION_BY_ID.get(v.questionId);
             return (
               <li
                 key={v.questionId}

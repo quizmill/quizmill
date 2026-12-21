@@ -9,11 +9,6 @@ import { buildTimeManifest } from '@/pack/source';
 // One sweep per page LOAD (not per React re-mount in dev strict mode).
 let swept = false;
 
-/** Test seam — allow another sweep. */
-export function resetPackUpdateCheckForTests(): void {
-  swept = false;
-}
-
 /**
  * The app-open half of "unlocked packs update themselves": once per page
  * load, after mount, ask the unlock endpoint about every inserted pack

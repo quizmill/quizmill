@@ -168,9 +168,9 @@ export function latestColdLook(
   return [...latest.values()];
 }
 
-const pct = (frac: number) => Math.round(frac * 100);
+export const pct = (frac: number): number => Math.round(frac * 100);
 
-const sum = (xs: readonly number[]): number => xs.reduce((s, v) => s + v, 0);
+export const sum = (xs: readonly number[]): number => xs.reduce((s, v) => s + v, 0);
 
 /**
  * Each domain's normalised share of the exam, in `domains` order: the
@@ -192,6 +192,10 @@ interface Tally {
 }
 
 const NO_TALLY: Tally = { attempted: 0, correct: 0 };
+
+/** attempted / available, as a percentage (capped at 100). */
+const coveragePct = (attempted: number, available: number): number =>
+  available > 0 ? Math.min(100, pct(attempted / available)) : 0;
 
 /** Cold looks per category key (the attempt's `subject`). */
 function tallyBySubject(looks: readonly Attempt[]): Map<string, Tally> {
@@ -226,8 +230,7 @@ export function coldLookByCategory(
   categories: readonly { key: string; label: string; available: number }[],
   opts: { inScope?: (questionId: string) => boolean } = {},
 ): CategoryColdLook[] {
-  const inScope = opts.inScope ?? (() => true);
-  const bySubject = tallyBySubject(latestColdLook(attempts, inScope));
+  const bySubject = tallyBySubject(latestColdLook(attempts, opts.inScope));
   return categories.map((c) => {
     const agg = bySubject.get(c.key) ?? NO_TALLY;
     return {
@@ -237,7 +240,7 @@ export function coldLookByCategory(
       correct: agg.correct,
       accuracyPct: agg.attempted ? pct(agg.correct / agg.attempted) : 0,
       available: c.available,
-      coveragePct: c.available > 0 ? Math.min(100, pct(agg.attempted / c.available)) : 0,
+      coveragePct: coveragePct(agg.attempted, c.available),
     };
   });
 }
@@ -283,7 +286,7 @@ export function computeReadiness(
     minDomainSample = DEFAULT_MIN_DOMAIN_SAMPLE,
     minJudgedWeightPct = DEFAULT_MIN_JUDGED_WEIGHT_PCT,
     z = DEFAULT_Z,
-    inScope = () => true,
+    inScope,
     maxNudges = DEFAULT_MAX_NUDGES,
   } = opts;
 
@@ -319,7 +322,7 @@ export function computeReadiness(
       accuracyPct: pct(accFrac),
       lowPct: pct(lo),
       highPct: pct(hi),
-      coveragePct: d.available > 0 ? Math.min(100, pct(agg.attempted / d.available)) : 0,
+      coveragePct: coveragePct(agg.attempted, d.available),
       judged,
       status,
     };

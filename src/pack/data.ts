@@ -351,7 +351,10 @@ export function sheetScopeLabel(s: {
   return s.level ? `${category} · ${PACK_LEVEL_LABEL[s.level] ?? s.level}` : category;
 }
 
-const PACK_QUESTION_IDS: ReadonlySet<string> = new Set(packQuestions.map((q) => q.id));
+/** Question by id, for joining stored history back to the content. */
+export const PACK_QUESTION_BY_ID: ReadonlyMap<string, PackQuestion> = new Map(
+  packQuestions.map((q) => [q.id, q]),
+);
 
 /**
  * Whether the ACTIVE pack content contains this question. History can be
@@ -364,7 +367,7 @@ const PACK_QUESTION_IDS: ReadonlySet<string> = new Set(packQuestions.map((q) => 
  * show.
  */
 export function hasPackQuestion(questionId: string): boolean {
-  return PACK_QUESTION_IDS.has(questionId);
+  return PACK_QUESTION_BY_ID.has(questionId);
 }
 
 /**
