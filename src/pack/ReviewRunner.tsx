@@ -28,7 +28,7 @@ import { totalXp } from '@/lib/xp';
 import { loadProgressionShown } from '@/lib/progressionPref';
 import {
   isMultiAnswer,
-  packQuestions,
+  PACK_QUESTION_BY_ID,
   progressionEnabled,
   type AnswerKey,
   type PackQuestion,
@@ -109,9 +109,8 @@ export function PackReviewRunner() {
     // questions this content lacks (a fuller edition of the same pack id,
     // a question retired since), and a batch of those would open on nothing
     // while reviewable mistakes wait behind them.
-    const byId = new Map(packQuestions.map((q) => [q.id, q]));
     const known = ids
-      .map((id) => byId.get(id))
+      .map((id) => PACK_QUESTION_BY_ID.get(id))
       .filter((q): q is PackQuestion => q !== undefined);
     const picked = scope !== null ? known : known.slice(0, REVIEW_BATCH_SIZE);
     if (picked.length === 0) {

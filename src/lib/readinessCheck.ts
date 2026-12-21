@@ -40,6 +40,8 @@ import type { Attempt, Session, SessionMode } from '@/data/types';
 import {
   blueprintShares,
   computeReadiness,
+  pct,
+  sum,
   verdictFor,
   wilsonInterval,
   type DomainReadiness,
@@ -89,34 +91,32 @@ export interface CheckPlan {
  *  length and duration, when the pack declares them. */
 type ExamPace = Pick<ExamGoal, 'questionCount'> & { durationMinutes?: number };
 
-const sum = (xs: readonly number[]): number => xs.reduce((s, v) => s + v, 0);
-
 /**
- * Split `count` questions across the domains: each gets at least its
- * floor (capped at what it holds), the rest follows the blueprint
- * shares, nobody gets more than their bank. Water-filling: every domain
- * takes `level × share`, clamped to [floor, bank], and the level is
- * raised until the total meets `count` — that total is continuous and
- * non-decreasing in the level, so bisection finds it, and a domain
- * pinned at either bound is reconsidered as the level moves (pinning
- * floor and bank violators in one pass from one provisional split can
- * land short of, or past, the count). The exact split is then rounded
- * by largest remainder within the same bounds. Requires
+ * Split `count` questions across the domains, given each one's bank size
+ * (`cap`) and blueprint `share`: each gets at least its floor (capped at
+ * what it holds), the rest follows the shares, nobody gets more than
+ * their bank. Water-filling: every domain takes `level × share`, clamped
+ * to [floor, bank], and the level is raised until the total meets
+ * `count` — that total is continuous and non-decreasing in the level, so
+ * bisection finds it, and a domain pinned at either bound is
+ * reconsidered as the level moves (pinning floor and bank violators in
+ * one pass from one provisional split can land short of, or past, the
+ * count). The exact split is then rounded by largest remainder within
+ * the same bounds. Requires
  * Σ min(floor, bank) ≤ count ≤ Σ bank, which `planCheck` guarantees.
  */
 function allocate(
-  domains: readonly ReadinessDomainInput[],
+  cap: readonly number[],
+  share: readonly number[],
   count: number,
   floor: number,
 ): number[] {
-  const cap = domains.map((d) => Math.max(0, d.available));
   const base = cap.map((c) => Math.min(floor, c));
-  const share = blueprintShares(domains);
   const take = (level: number): number[] =>
     base.map((b, i) => Math.min(cap[i], Math.max(b, level * share[i])));
 
   // The level at which every domain with a share sits at its bank.
-  let hi = Math.max(1, ...domains.map((_, i) => (share[i] > 0 ? cap[i] / share[i] : 0)));
+  let hi = Math.max(1, ...cap.map((c, i) => (share[i] > 0 ? c / share[i] : 0)));
   let lo = 0;
   if (sum(take(hi)) <= count) {
     lo = hi; // the whole bank is the sitting
@@ -133,7 +133,7 @@ function allocate(
   // so float noise can't flip them) go to the larger share, then order.
   const whole = exact.map((v, i) => Math.min(cap[i], Math.max(base[i], Math.floor(v + 1e-6))));
   const frac = exact.map((v, i) => Math.round((v - whole[i]) * 1e6) / 1e6);
-  const order = domains
+  const order = cap
     .map((_, i) => i)
     .sort((a, b) => frac[b] - frac[a] || share[b] - share[a] || a - b);
   let left = count - sum(whole);
@@ -203,12 +203,12 @@ export function planCheck(
   if (live.length === 0) return null;
 
   const timeCap = Math.max(1, Math.floor(minutes / checkPace(exam)));
-  const totalAvailable = sum(live.map((d) => d.available));
-  const count = Math.min(totalAvailable, timeCap);
+  const banks = live.map((d) => d.available);
+  const count = Math.min(sum(banks), timeCap);
   const floor = checkFloorFor(live, count, wanted);
 
-  const alloc = allocate(live, count, floor);
   const share = blueprintShares(live);
+  const alloc = allocate(banks, share, count, floor);
   const perDomain = live.map((d, i) => ({ key: d.key, count: alloc[i], share: share[i] }));
   return { count, perDomain, floor, minutes };
 }
@@ -250,16 +250,15 @@ export function dealCheck<Q extends SelectableQuestion & { categoryKey: string }
   attemptedIds: ReadonlySet<Q['id']>,
   rng: Rng = Math.random,
 ): Q[] {
-  const seen = new Set(attemptedIds);
   const domains = plan.perDomain.map(({ key, count, share }) => {
     const pool = bank.filter((q) => q.categoryKey === key);
     const queue = pickSessionQuestions(pool, {
       count: pool.length,
-      historicalAttemptedIds: seen,
+      historicalAttemptedIds: attemptedIds,
       currentSessionIds: new Set(),
       rng,
     });
-    return { key, share, planned: Math.min(count, queue.length), dealt: 0, queue };
+    return { share, planned: Math.min(count, queue.length), dealt: 0, queue };
   });
 
   const deck: Q[] = [];
@@ -269,19 +268,13 @@ export function dealCheck<Q extends SelectableQuestion & { categoryKey: string }
       deck.push(d.queue[d.dealt++]);
     }
   }
+  const score = (d: (typeof domains)[number]): number => d.share / (d.dealt + 1);
   for (;;) {
-    let best = -1;
-    let bestScore = -1;
-    domains.forEach((d, i) => {
-      if (d.dealt >= d.queue.length) return;
-      const score = d.share / (d.dealt + 1);
-      if (score > bestScore) {
-        best = i;
-        bestScore = score;
-      }
-    });
-    if (best < 0) break;
-    deck.push(domains[best].queue[domains[best].dealt++]);
+    const open = domains.filter((d) => d.dealt < d.queue.length);
+    if (open.length === 0) break;
+    // A tie goes to the earlier domain.
+    const next = open.reduce((best, d) => (score(d) > score(best) ? d : best));
+    deck.push(next.queue[next.dealt++]);
   }
   return deck;
 }
@@ -433,19 +426,13 @@ export function checkResult(
   const judgedKeys = new Set(perDomain.domains.filter((d) => d.judged).map((d) => d.key));
   const judgedN = own.filter((a) => judgedKeys.has(a.subject)).length;
   const [lo, hi] = wilsonInterval((perDomain.estimatePct / 100) * judgedN, judgedN);
-  const band = { ...perDomain, lowPct: Math.round(lo * 100), highPct: Math.round(hi * 100) };
+  const band = { ...perDomain, lowPct: pct(lo), highPct: pct(hi) };
   const report: ReadinessReport = { ...band, verdict: verdictFor(band, goal.passPct) };
 
-  const missedBy = new Map<string, string[]>();
-  for (const a of own) {
-    if (a.isCorrect) continue;
-    const list = missedBy.get(a.subject) ?? [];
-    list.push(a.questionId);
-    missedBy.set(a.subject, list);
-  }
+  const missed = own.filter((a) => !a.isCorrect);
   const domainResults = report.domains.map((d) => ({
     ...d,
-    missedIds: missedBy.get(d.key) ?? [],
+    missedIds: missed.filter((a) => a.subject === d.key).map((a) => a.questionId),
   }));
 
   const urgency = (s: CheckStudyItem): number => (s.weightPct / 100) * (s.shortfallPct / 100);
@@ -460,7 +447,7 @@ export function checkResult(
     }))
     .sort((a, b) => urgency(b) - urgency(a) || b.weightPct - a.weightPct);
 
-  const correct = own.filter((a) => a.isCorrect).length;
+  const correct = own.length - missed.length;
   return {
     sessionId,
     report,
@@ -468,7 +455,7 @@ export function checkResult(
     studyOrder,
     answered: own.length,
     correct,
-    scorePct: own.length ? Math.round((correct / own.length) * 100) : 0,
+    scorePct: own.length ? pct(correct / own.length) : 0,
   };
 }
 

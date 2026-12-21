@@ -18,7 +18,7 @@ import { coldLookByCategory } from '@/lib/readiness';
 import { ProgressCard } from '@/pack/ProgressCard';
 import { formatSpan } from '@/lib/duration';
 import {
-  packQuestions,
+  PACK_QUESTION_BY_ID,
   PACK_CATEGORY_LABEL,
   EXAM_AVAILABLE_BY_CATEGORY,
   examInScope,
@@ -60,7 +60,6 @@ export default function ProgressPage() {
   const weakest = weakestQuestions(attempts)
     .filter((w) => hasPackQuestion(w.questionId))
     .slice(0, WEAK_SPOT_LIMIT);
-  const promptById = new Map(packQuestions.map((q) => [q.id, q.prompt]));
 
   return (
     <main className="flex flex-col gap-6">
@@ -229,7 +228,7 @@ export default function ProgressPage() {
                   >
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-medium text-ink-900">
-                        {excerpt(promptById.get(w.questionId) ?? w.questionId)}
+                        {excerpt(PACK_QUESTION_BY_ID.get(w.questionId)?.prompt ?? w.questionId)}
                       </div>
                       <div className="mt-0.5 text-xs text-ink-500">
                         {PACK_CATEGORY_LABEL[w.categoryKey] ?? w.categoryKey} ·{' '}

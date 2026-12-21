@@ -24,9 +24,9 @@ export function pickSessionQuestions<Q extends SelectableQuestion>(
   options: {
     count: number;
     /** Question IDs already attempted in past sessions (any time). */
-    historicalAttemptedIds: Set<Q['id']>;
+    historicalAttemptedIds: ReadonlySet<Q['id']>;
     /** Question IDs already used in the current session — never repeat. */
-    currentSessionIds: Set<Q['id']>;
+    currentSessionIds: ReadonlySet<Q['id']>;
     /** Latest attempt per question. When present, repeats are ranked
      *  (wrong-last first, then least recently attempted) instead of
      *  drawn uniformly at random. */

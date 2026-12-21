@@ -8,9 +8,7 @@ import { cn } from '@/lib/cn';
 import { compareChecks, type CheckResult } from '@/lib/readinessCheck';
 import { ScoreGauge, VERDICT_META } from '@/pack/ExamReadiness';
 import { checkResultFor } from '@/pack/check';
-import { PACK_CONCEPT_BY_ID, packQuestions, type PackQuestion } from '@/pack/data';
-
-const QUESTION_BY_ID: Map<string, PackQuestion> = new Map(packQuestions.map((q) => [q.id, q]));
+import { PACK_CONCEPT_BY_ID, PACK_QUESTION_BY_ID, type PackQuestion } from '@/pack/data';
 
 /**
  * The page a readiness check ends on — richer than the per-question
@@ -195,7 +193,9 @@ export function CheckResultView({
  *  behind them when the pack links any. */
 function MissedLine({ domain }: { domain: CheckResult['domains'][number] }) {
   if (domain.missedIds.length === 0) return null;
-  const missed = domain.missedIds.map((id) => QUESTION_BY_ID.get(id)).filter(Boolean) as PackQuestion[];
+  const missed = domain.missedIds
+    .map((id) => PACK_QUESTION_BY_ID.get(id))
+    .filter(Boolean) as PackQuestion[];
   const concepts = [...new Set(missed.flatMap((q) => (q.conceptId ? [q.conceptId] : [])))]
     .map((id) => PACK_CONCEPT_BY_ID[id]?.title)
     .filter(Boolean) as string[];

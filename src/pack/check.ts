@@ -9,7 +9,7 @@ import { APP_CONFIG } from '@/config';
 import type { Attempt } from '@/data/types';
 import type { ReadinessDomainInput } from '@/lib/readiness';
 import {
-  CHECK_BUDGETS_MINUTES,
+  CHECK_MAX_MINUTES,
   checkResult,
   dealCheck,
   planCheck,
@@ -18,7 +18,6 @@ import {
   type CheckResult,
 } from '@/lib/readinessCheck';
 import { EXAM_AVAILABLE_BY_CATEGORY, examInScope, packQuestions, type PackQuestion } from './data';
-import { attemptHistory } from './runner';
 
 /** The exam's domains: every pack category with its blueprint weight and
  *  in-scope bank size — the same inputs the Progress readiness panel
@@ -42,7 +41,7 @@ export function checkPlanFor(minutes: number): CheckPlan | null {
 /** The budget the intro offers first (see `recommendedCheckMinutes`). */
 export const CHECK_RECOMMENDED_MINUTES: number = APP_CONFIG.exam
   ? recommendedCheckMinutes(READINESS_DOMAINS, APP_CONFIG.exam)
-  : CHECK_BUDGETS_MINUTES[CHECK_BUDGETS_MINUTES.length - 1];
+  : CHECK_MAX_MINUTES;
 
 /** The ACTIVE pack's check at the recommended budget — what Home and
  *  Progress describe, and the floor a result is judged at. */
@@ -57,7 +56,7 @@ export function dealCheckSitting(
 ): { plan: CheckPlan; deck: PackQuestion[] } | null {
   const plan = checkPlanFor(minutes);
   if (!plan) return null;
-  const seen = new Set(attemptHistory([...attempts]).keys());
+  const seen = new Set(attempts.map((a) => a.questionId));
   const deck = dealCheck(plan, CHECK_BANK, seen, rng);
   return deck.length === 0 ? null : { plan, deck };
 }
