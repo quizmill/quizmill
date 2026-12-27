@@ -63,6 +63,12 @@ on:
         description: Engine ref the iOS shell (ios/) is taken from
         type: string
         default: main
+      engine_ref:
+        description: >-
+          Build the web app on this engine git ref instead of the published
+          `engine` version — for trying an unreleased engine change
+        type: string
+        default: ''
       distribution:
         description: >-
           'testflight' — sign through the API key and upload (needs the
@@ -110,6 +116,7 @@ jobs:
           node-version: 26
 
       - name: Build "${{ inputs.pack }}" on quizmill@${{ inputs.engine }}
+        if: inputs.engine_ref == ''
         env:
           NEXT_PUBLIC_SYNC_URL: ${{ inputs.sync_url }}
           NEXT_PUBLIC_ANALYTICS_URL: ${{ inputs.analytics_url }}
@@ -117,6 +124,19 @@ jobs:
         run: |
           export NEXT_PUBLIC_APP_BUILD="$(git rev-parse --short HEAD)"
           npx --yes quizmill@${{ inputs.engine }} build ${{ inputs.pack }}
+
+      # An unreleased engine: clone the ref beside the pack and point the
+      # CLI at it (QUIZMILL_ENGINE is the CLI's own development override).
+      - name: Build "${{ inputs.pack }}" on the engine at ${{ inputs.engine_ref }}
+        if: inputs.engine_ref != ''
+        env:
+          NEXT_PUBLIC_SYNC_URL: ${{ inputs.sync_url }}
+          NEXT_PUBLIC_ANALYTICS_URL: ${{ inputs.analytics_url }}
+          NEXT_PUBLIC_PRIVACY_URL: ${{ inputs.privacy_url }}
+        run: |
+          export NEXT_PUBLIC_APP_BUILD="$(git rev-parse --short HEAD)"
+          git clone --quiet --branch '${{ inputs.engine_ref }}' https://github.com/quizmill/quizmill.git "$RUNNER_TEMP/engine"
+          QUIZMILL_ENGINE="$RUNNER_TEMP/engine" node "$RUNNER_TEMP/engine/cli/bin/quizmill.js" build ${{ inputs.pack }}
 
       - uses: actions/upload-artifact@v4
         with:
