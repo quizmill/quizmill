@@ -19,6 +19,7 @@ import {
   topicPlace,
   type Journey,
 } from '@/pack/journeys';
+import { PageSkeleton } from '@/components/PageSkeleton';
 import { PackImage } from '@/pack/PackImage';
 import { BackLink } from '@/pack/RunnerPanels';
 import { TopicStars } from '@/pack/TopicStars';
@@ -45,7 +46,9 @@ import {
  */
 export default function LearnPage() {
   return (
-    <Suspense fallback={null}>
+    // The fallback is this route's whole prerendered HTML (the topic is
+    // read from the URL on the client), so it must not be empty.
+    <Suspense fallback={<PageSkeleton />}>
       <Learn />
     </Suspense>
   );
