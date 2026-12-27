@@ -203,7 +203,9 @@ Beyond the required fields, all optional:
   `ending`. A stop is cleared once each of its topics has a star, and its
   passage is revealed once the stops before it are cleared (a stop
   cleared out of order shows its own passage straight away). The story is
-  the only thing that waits: every topic stays open. Two or three topics
+  the only thing that waits: every topic stays open. An optional `image`
+  (with `imageAlt`) from `assets/` heads the journey, drawn about twice
+  as wide as tall. Two or three topics
   a stop makes a stop one sitting
 - **levels** — a second axis beside category: manifest `levels`
   (`[{key,label}]`) + `levelsLabel` (the axis name, e.g. "Year" or

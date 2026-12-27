@@ -146,6 +146,13 @@ describe('Journey', () => {
     expect(byTestId('journey-ending-planets')).toBeNull();
   });
 
+  it('shows the journey’s illustration, with its description', async () => {
+    await render(<LearnPage />);
+    const img = byTestId('journey-planets')?.querySelector('img');
+    expect(img?.getAttribute('src')).toBe('/pack-assets/kestrel.svg');
+    expect(img?.getAttribute('alt')).toBe('A small survey ship flying past planets');
+  });
+
   it('reveals the next passage once a stop is cleared', async () => {
     seed(TOPIC_QUESTIONS.map((id) => attempt(id, true)));
     await render(<LearnPage />);
@@ -255,7 +262,7 @@ describe('Home', () => {
     const card = byTestId<HTMLAnchorElement>('topics-card');
     expect(card?.getAttribute('href')).toMatch(/^\/learn\/?$/);
     expect(card?.textContent).toContain('0/6 stars');
-    expect(card?.textContent).toContain('next: The greenhouse effect (Voyage of the Kestrel)');
+    expect(card?.textContent).toContain('0/6 stars · next: The greenhouse effect');
   });
 });
 

@@ -28,7 +28,9 @@ test.describe('readiness check', () => {
     await expect(page.locator(tid('check-card'))).toContainText('10–30 min');
     await page.locator(tid('check-prompt-start')).click();
 
-    await waitForText(page, 'Could you pass Mock exam today?');
+    // Home's prompt card carries the same headline, so wait for something
+    // only the check page has before reading it.
+    await expect(page.locator(tid('check-budget-10'))).toBeVisible();
     const intro = await bodyText(page);
     expect(intro).toContain('about 6 questions at the real exam');
     expect(intro).toContain('The clock stops the check at 10 min, never later');

@@ -158,6 +158,16 @@ describe('journey validation', () => {
     );
   });
 
+  it('takes a pack-relative image path for the illustration and nothing else', () => {
+    expect(withJourneys([journey({ image: 'art/sea.svg', imageAlt: 'The sea' })]).errors).toEqual([]);
+    expect(withJourneys([journey({ image: 'https://example.com/sea.png' })]).errors.join('\n')).toContain(
+      'journeys.0.image',
+    );
+    expect(withJourneys([journey({ image: '../sea.svg' })]).errors.join('\n')).toContain(
+      'journeys.0.image',
+    );
+  });
+
   it('rejects a topic placed twice and two journeys for one category', () => {
     const errors = withJourneys([journey({}), journey({})]).errors.join('\n');
     expect(errors).toContain('a category can have only one journey');

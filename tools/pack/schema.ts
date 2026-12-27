@@ -286,6 +286,12 @@ export const packJourneySchema = z.object({
   title: z.string().min(3).max(60),
   /** One emoji as the journey's badge. */
   emoji: z.string().min(1).max(8).optional(),
+  /** An illustration shown above the journey, from the pack's `assets/`.
+   *  Drawn wide: it is shown about twice as wide as it is tall. */
+  image: packImagePathSchema.optional(),
+  /** What the illustration shows, for screen readers. Without it the
+   *  image is treated as decoration. */
+  imageAlt: z.string().min(1).max(160).optional(),
   /** Scene-setting passage, shown from the start. */
   intro: z.string().min(1).max(700),
   stops: z.array(packJourneyStopSchema).min(1).max(20),

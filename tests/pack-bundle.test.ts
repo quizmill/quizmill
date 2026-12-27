@@ -85,7 +85,8 @@ describe('buildPackBundle', () => {
     if (!out.ok) return;
     const assets = out.bundle.assets ?? {};
     expect(Object.keys(assets).sort()).toEqual(
-      ['jupiter.svg', 'mars.svg', 'neptune.svg', 'saturn.svg'],
+      // The four question figures and the journey's illustration.
+      ['jupiter.svg', 'kestrel.svg', 'mars.svg', 'neptune.svg', 'saturn.svg'],
     );
     const saturn = assets['saturn.svg'];
     expect(saturn.startsWith('data:image/svg+xml;base64,')).toBe(true);

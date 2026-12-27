@@ -70,6 +70,38 @@ describe('collectPackImageUrls', () => {
     ]);
   });
 
+  it('includes journey illustrations, after the question images', () => {
+    const withJourneys = pack({
+      manifest: {
+        id: 'mt',
+        journeys: [
+          { category: 'a', title: 'A', image: 'voyage.svg', stops: [] },
+          { category: 'b', title: 'B', image: 'note-g4.svg', stops: [] }, // already a question image
+          { category: 'c', title: 'C', stops: [] }, // no illustration
+        ],
+      } as unknown as ActivePack['manifest'],
+    });
+    expect(collectPackImageUrls(withJourneys)).toEqual([
+      'https://host.example.com/pack/assets/note-g4.svg',
+      'https://host.example.com/pack/assets/rest-whole.svg',
+      'https://cdn.example.com/abs.png',
+      'https://host.example.com/pack/assets/voyage.svg',
+    ]);
+  });
+
+  it('skips a journey illustration the pack embeds', () => {
+    const embedded = pack({
+      manifest: {
+        id: 'mt',
+        journeys: [{ category: 'a', title: 'A', image: 'voyage.svg', stops: [] }],
+      } as unknown as ActivePack['manifest'],
+      assets: { 'voyage.svg': 'data:image/svg+xml;base64,' },
+    });
+    expect(collectPackImageUrls(embedded)).not.toContain(
+      'https://host.example.com/pack/assets/voyage.svg',
+    );
+  });
+
   it('keeps absolute urls but skips relative ones when there is no assetsBase', () => {
     expect(collectPackImageUrls(pack({ assetsBase: undefined }))).toEqual([
       'https://cdn.example.com/abs.png',
@@ -113,5 +145,20 @@ describe('dropPackAssets', () => {
       'https://host.example.com/pack/assets/rest-whole.svg',
       'https://cdn.example.com/abs.png',
     ]);
+  });
+
+  it('drops a journey illustration along with the question images', async () => {
+    const { cache } = stubCaches();
+    await dropPackAssets(
+      pack({
+        manifest: {
+          id: 'mt',
+          journeys: [{ category: 'a', title: 'A', image: 'voyage.svg', stops: [] }],
+        } as unknown as ActivePack['manifest'],
+      }),
+    );
+    expect(cache.delete.mock.calls.map((c) => String(c[0]))).toContain(
+      'https://host.example.com/pack/assets/voyage.svg',
+    );
   });
 });

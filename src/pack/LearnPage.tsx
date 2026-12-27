@@ -20,6 +20,7 @@ import {
   type Journey,
 } from '@/pack/journeys';
 import { PageSkeleton } from '@/components/PageSkeleton';
+import { PackImage } from '@/pack/PackImage';
 import { BackLink } from '@/pack/RunnerPanels';
 import { TopicStars } from '@/pack/TopicStars';
 import {
@@ -214,6 +215,13 @@ function JourneySection({
       data-testid={`journey-${journey.category}`}
       data-complete={state.complete ? 'true' : 'false'}
     >
+      {journey.image ? (
+        <PackImage
+          src={journey.image}
+          alt={journey.imageAlt}
+          className="aspect-[2/1] w-full rounded-2xl border border-ink-200 object-cover"
+        />
+      ) : null}
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
           <div className="text-xs font-semibold uppercase tracking-wide text-ink-500">

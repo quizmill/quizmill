@@ -57,7 +57,6 @@ import {
 import { groupPapers, paperProgress } from '@/pack/papers';
 import {
   PACK_TOPIC_STARS_TOTAL,
-  PACK_TOPICS,
   nextTopic,
   topicProgressById,
   topicsEnabled,
@@ -71,7 +70,6 @@ import { loadExamShown } from '@/lib/examPref';
 import { formatClock } from '@/lib/examClock';
 import { HomeCard, LockedModeTile, ModeTile } from '@/pack/HomeCard';
 import { StreakChip } from '@/pack/StreakChip';
-import { topicPlace } from '@/pack/journeys';
 import { WeeklyTargetCard } from '@/pack/WeeklyTargetCard';
 import { UpgradeCard } from '@/pack/UpgradeCard';
 import { upgradeOnOffer } from '@/lib/upgrade';
@@ -112,7 +110,6 @@ function TopicsCard({ attempts }: { attempts: readonly Attempt[] }) {
   let earned = 0;
   for (const p of progress.values()) earned += p.stars;
   const next = nextTopic(progress);
-  const place = next ? topicPlace(next.id) : null;
   return (
     <HomeCard
       href="/learn/"
@@ -122,10 +119,8 @@ function TopicsCard({ attempts }: { attempts: readonly Attempt[] }) {
       title="Learn by topic"
       blurb={
         <>
-          {earned}/{PACK_TOPIC_STARS_TOTAL} stars · {PACK_TOPICS.length}{' '}
-          {PACK_TOPICS.length === 1 ? 'lesson' : 'lessons'}
+          {earned}/{PACK_TOPIC_STARS_TOTAL} stars
           {next ? ` · next: ${next.concept.title}` : ''}
-          {place ? ` (${place.journey.title})` : ''}
         </>
       }
     />
@@ -265,7 +260,7 @@ export default function PackHome() {
   if (!mounted) return <HomeSkeleton />;
 
   return (
-    <main className="flex flex-col gap-6">
+    <main className="flex flex-col gap-8">
       {/* Compact header: the title, a subtitle clamped to two lines, the
           streak chip, and — from sm: up — the four round page buttons the
           header always had. On phones those are the layout's tab bar. */}
@@ -333,32 +328,38 @@ export default function PackHome() {
 
       {hasLevelAxis ? (
         <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold text-ink-700">{levelsLabel}</h2>
-          <div
-            className="flex gap-1 rounded-full bg-ink-100 p-1"
-            role="radiogroup"
-            aria-label={`Filter by ${levelsLabel}`}
-          >
-            {[{ key: null as string | null, label: 'All' }, ...packLevels].map((lv) => {
-              const active = level === lv.key;
-              return (
-                <button
-                  key={lv.key ?? '__all'}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => setLevel(lv.key)}
-                  className={cn(
-                    'tap-feedback flex-1 rounded-full px-2.5 py-1.5 text-sm font-semibold transition-colors',
-                    active
-                      ? 'bg-surface text-ink-900 shadow-xs'
-                      : 'text-ink-600 hover:text-ink-900',
-                  )}
-                >
-                  {lv.label}
-                </button>
-              );
-            })}
+          {/* A caption, not a heading: the filter serves the list below,
+              it is not a section to read. */}
+          <div className="flex flex-col gap-1.5">
+            <span className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-500">
+              {levelsLabel}
+            </span>
+            <div
+              className="flex gap-1 rounded-full bg-ink-100 p-1"
+              role="radiogroup"
+              aria-label={`Filter by ${levelsLabel}`}
+            >
+              {[{ key: null as string | null, label: 'All' }, ...packLevels].map((lv) => {
+                const active = level === lv.key;
+                return (
+                  <button
+                    key={lv.key ?? '__all'}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setLevel(lv.key)}
+                    className={cn(
+                      'tap-feedback flex-1 rounded-full px-2.5 py-1.5 text-sm font-semibold transition-colors',
+                      active
+                        ? 'bg-surface text-ink-900 shadow-xs'
+                        : 'text-ink-600 hover:text-ink-900',
+                    )}
+                  >
+                    {lv.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {showNudge && nudge ? (
@@ -454,25 +455,38 @@ export default function PackHome() {
             const weight = cat.weight ? `${Math.round(cat.weight * 100)}%` : null;
             const tone = PACK_CATEGORY_TONE[cat.key];
             const icon = PACK_CATEGORY_ICON[cat.key];
+            // The card is its own progress bar: a deeper tint grows from
+            // the left as the category is covered, so how far along a
+            // learner is reads at a glance, without a number to parse.
+            const covered =
+              s.available === 0 ? 0 : Math.min(100, Math.round((s.answered / s.available) * 100));
             return (
               <Link
                 key={cat.key}
                 href={`/practice/?subject=${cat.key}`}
+                data-testid={`category-${cat.key}`}
                 className={cn(
-                  'tap-feedback group flex items-center justify-between gap-3 rounded-2xl border p-4 shadow-xs transition hover:shadow-md',
+                  'tap-feedback group relative flex items-center justify-between gap-3 overflow-hidden rounded-2xl border p-4 shadow-xs transition hover:shadow-md',
                   tone.card,
                 )}
               >
                 <span
+                  aria-hidden
+                  data-testid={`category-fill-${cat.key}`}
+                  data-covered={covered}
+                  className={cn('absolute inset-y-0 left-0', tone.fill)}
+                  style={{ width: `${covered}%` }}
+                />
+                <span
                   className={cn(
-                    'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-2xl leading-none',
+                    'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-2xl leading-none',
                     tone.badge,
                   )}
                   aria-hidden
                 >
                   {icon}
                 </span>
-                <div className="min-w-0 flex-1">
+                <div className="relative min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="text-base font-semibold text-ink-900">
                       {cat.label}
@@ -489,14 +503,14 @@ export default function PackHome() {
                       </span>
                     ) : null}
                   </div>
-                  <div className="mt-1 text-sm text-ink-500">
+                  <div className="mt-1 text-sm text-ink-600">
                     {s.answered === 0
                       ? `${s.available} questions available`
-                      : `${s.answered}/${s.available} answered · ${pct}% accuracy`}
+                      : `${s.answered}/${s.available} answered · ${pct}%`}
                   </div>
                 </div>
                 <ArrowRight
-                  className={cn('h-5 w-5 shrink-0 transition', tone.arrow)}
+                  className={cn('relative h-5 w-5 shrink-0 transition', tone.arrow)}
                 />
               </Link>
             );
