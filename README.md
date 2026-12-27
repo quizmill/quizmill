@@ -177,7 +177,7 @@ needs the number changed, nothing else):
 | `pack.json` | manifest — title, description, theme colour, categories, optional `levels`, `papers` + `sources`, optional `upgrade` |
 | `questions.json` | the bank: multiple-choice (2–6 options keyed A–F), explanation, difficulty 1–5, provenance |
 | `scenarios.json` | optional shared scenario stems for case-study style questions |
-| `concepts.json` | optional concept cards surfaced in the answer panel (`conceptId` on a question) |
+| `concepts.json` | optional concept cards surfaced in the answer panel (`conceptId` on a question); a concept with questions is also a topic on the Topics page |
 | `assets/` | optional images referenced by `image` on a question or option |
 
 Beyond the required fields, all optional:
@@ -191,6 +191,12 @@ Beyond the required fields, all optional:
   the full reasoning
 - **concept cards** — a `concepts.json` of short explainers; a question
   points at one with `conceptId` and it shows in the answer panel
+- **topics** — every concept that questions link becomes a topic on the
+  Topics page (`/learn/`): its lesson (the card in full, the worked
+  example a step at a time, an optional `video` — a YouTube URL plays in
+  place once tapped), a practice round of just its questions, and up to
+  three stars derived from attempts. Topics a learner keeps getting wrong
+  are listed first. Order `concepts.json` easiest first
 - **levels** — a second axis beside category: manifest `levels`
   (`[{key,label}]`) + `levelsLabel` (the axis name, e.g. "Year" or
   "Difficulty band") + a `level` on each question, exposed as a filter.

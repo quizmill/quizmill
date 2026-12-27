@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { APP_CONFIG } from '@/config';
 import { PackPracticeRunner } from '@/pack/PracticeRunner';
 import { PACK_PAPER_BY_KEY } from '@/pack/data';
+import { PACK_TOPIC_BY_ID } from '@/pack/topics';
 import { useSearchParams } from 'next/navigation';
 
 /**
@@ -18,7 +19,8 @@ import { useSearchParams } from 'next/navigation';
  *
  * `?paper=<key>` instead practises one of the pack's named papers whole
  * (manifest `papers`, #194) — same route, same reasoning. `?mixed=1`
- * deals one round from every category at once (#232).
+ * deals one round from every category at once (#232), and
+ * `?topic=<conceptId>` one from a single topic's questions.
  */
 export default function PracticePage() {
   return (
@@ -45,6 +47,20 @@ function PracticeForSubject() {
     return <PackPracticeRunner paperKey={paper} />;
   }
   if (params.has('mixed')) return <PackPracticeRunner mixed />;
+  const topic = params.get('topic');
+  if (topic !== null) {
+    if (!PACK_TOPIC_BY_ID.has(topic)) {
+      return (
+        <Shell>
+          <p className="text-ink-600">That topic isn’t in this pack.</p>
+          <Link href="/" className="mt-3 inline-block font-semibold text-brand-600">
+            ← Back to home
+          </Link>
+        </Shell>
+      );
+    }
+    return <PackPracticeRunner topicKey={topic} />;
+  }
   const subject = params.get('subject') ?? '';
   const valid = subject !== '' && APP_CONFIG.categories.some((c) => c.key === subject);
   if (!valid) {

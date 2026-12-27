@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import {
+  BookOpen,
   ArrowRight,
   BarChart3,
   Car,
@@ -20,6 +21,7 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react';
+import type { Attempt } from '@/data/types';
 import { APP_CONFIG } from '@/config';
 import { UnlockedToast } from '@/components/UnlockedToast';
 import { PackUpdatedNotice } from '@/components/PackUpdatedNotice';
@@ -53,6 +55,13 @@ import {
   hasPackQuestion,
 } from '@/pack/data';
 import { groupPapers, paperProgress } from '@/pack/papers';
+import {
+  PACK_TOPIC_STARS_TOTAL,
+  PACK_TOPICS,
+  nextTopic,
+  topicProgressById,
+  topicsEnabled,
+} from '@/pack/topics';
 import { MIXED_LABEL, QUESTION_COUNT, loadPackLevelFilter } from '@/pack/runner';
 import { EXAM_SITTING, EXAM_WITHHELD } from '@/pack/exam';
 import { CHECK_PLAN } from '@/pack/check';
@@ -94,6 +103,30 @@ const PAGE_LINKS = [
   { href: '/notes', label: 'My notes', icon: NotebookPen },
   { href: '/settings', label: 'Settings', icon: Settings },
 ] as const;
+
+/** The way into the Topics page: stars so far, and the topic to pick up. */
+function TopicsCard({ attempts }: { attempts: readonly Attempt[] }) {
+  const progress = topicProgressById(attempts);
+  let earned = 0;
+  for (const p of progress.values()) earned += p.stars;
+  const next = nextTopic(progress);
+  return (
+    <HomeCard
+      href="/learn/"
+      tone="brand"
+      icon={BookOpen}
+      testid="topics-card"
+      title="Learn by topic"
+      blurb={
+        <>
+          {earned}/{PACK_TOPIC_STARS_TOTAL} stars · {PACK_TOPICS.length}{' '}
+          {PACK_TOPICS.length === 1 ? 'lesson' : 'lessons'}
+          {next ? ` · next: ${next.concept.title}` : ''}
+        </>
+      }
+    />
+  );
+}
 
 function HomeSkeleton() {
   return (
@@ -286,6 +319,10 @@ export default function PackHome() {
           blurb="Retry the questions you got wrong."
         />
       ) : null}
+
+      {/* Learn by topic: the lesson for each concept, then a round of its
+          own questions. Only for a pack whose questions link concepts. */}
+      {topicsEnabled ? <TopicsCard attempts={attempts} /> : null}
 
       {hasLevelAxis ? (
         <section className="flex flex-col gap-2">
