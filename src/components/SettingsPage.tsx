@@ -22,6 +22,7 @@ import { APP_CONFIG } from '@/config';
 import { InstallCard } from '@/components/InstallPrompt';
 import { SyncSettings } from '@/components/SyncSettings';
 import { TransferSettings } from '@/components/TransferSettings';
+import { WeeklyTargetSetting } from '@/components/WeeklyTargetSetting';
 import {
   useResetAll,
   useResetToday,
@@ -500,6 +501,8 @@ export function SettingsPage({ extras }: SettingsPageProps) {
             ))}
           </div>
         </div>
+
+        <WeeklyTargetSetting attempts={attempts} />
 
         <OptInCard
           icon={Car}
