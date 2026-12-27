@@ -1,5 +1,8 @@
+import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import { McqMarkdown } from '@/components/McqMarkdown';
 import type { PackConcept } from '@/pack/data';
+import { PACK_TOPIC_BY_ID } from '@/pack/topics';
 
 /**
  * A short teaching card surfaced in the feedback panel after an answer
@@ -53,6 +56,19 @@ export function ConceptCard({
             ))}
           </ul>
         </div>
+      ) : null}
+
+      {/* The lesson in full — its video, the example step by step, and a
+          round of this topic's questions. Only when the concept is a topic. */}
+      {PACK_TOPIC_BY_ID.has(concept.id) ? (
+        <Link
+          href={`/learn/?topic=${concept.id}`}
+          data-testid="concept-lesson-link"
+          className="mt-3 inline-flex items-center gap-1 text-[13.5px] font-semibold text-brand-600"
+        >
+          {concept.video ? 'Watch the video and practise this topic' : 'Open the lesson and practise this topic'}
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
       ) : null}
     </details>
   );

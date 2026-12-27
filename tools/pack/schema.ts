@@ -398,10 +398,25 @@ export const packConceptExampleSchema = z.object({
   answer: z.string().min(1).max(200),
 });
 
+/** A video that teaches a concept — see `packConceptSchema.video`. */
+export const packConceptVideoSchema = z.object({
+  url: z
+    .string()
+    .url()
+    .refine((u) => u.startsWith('https://'), { message: 'must be an https URL' }),
+  /** The video's own title, shown on the lesson. */
+  title: z.string().min(1).max(160).optional(),
+  /** Who made it (the channel or site), shown as the credit. */
+  channel: z.string().min(1).max(80).optional(),
+});
+
 /**
  * A short teaching card, in optional `concepts.json`. A question
  * links one by `conceptId`; the feedback panel surfaces it after a wrong
- * answer. `body` renders as McqMarkdown (paragraphs, code, links).
+ * answer. `body` renders as McqMarkdown (paragraphs, code, links). A
+ * concept with questions is also a TOPIC: the Topics page lists them in
+ * file order under their category, each with its lesson and a practice
+ * round of its own questions — so order them easiest first.
  */
 export const packConceptSchema = z.object({
   id: z.string().regex(slug),
@@ -409,6 +424,10 @@ export const packConceptSchema = z.object({
   body: z.string().min(20),
   example: packConceptExampleSchema.optional(),
   commonMistakes: z.array(z.string().min(1)).optional(),
+  /** Optional explainer video for the lesson page (additive). A YouTube
+   *  URL plays in place once tapped; any other https URL is a link out.
+   *  The engine never fetches it — check it exists before you ship it. */
+  video: packConceptVideoSchema.optional(),
   tags: z.array(z.string()).optional(),
 });
 

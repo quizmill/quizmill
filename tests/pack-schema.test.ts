@@ -409,6 +409,22 @@ describe('validatePack', () => {
     expect(result.errors).toEqual([]);
   });
 
+  it('accepts a concept video with an https URL and rejects any other', () => {
+    const withVideo = (url: string) => {
+      const input = loadDemo();
+      return validatePack({
+        ...input,
+        concepts: (input.concepts as object[]).map((c, i) =>
+          i === 0 ? { ...c, video: { url, title: 'A video', channel: 'A channel' } } : c,
+        ),
+      });
+    };
+    expect(withVideo('https://www.youtube.com/watch?v=dQw4w9WgXcQ').ok).toBe(true);
+    expect(withVideo('http://www.youtube.com/watch?v=dQw4w9WgXcQ').ok).toBe(false);
+    expect(withVideo('javascript:alert(1)').ok).toBe(false);
+    expect(withVideo('not a url').ok).toBe(false);
+  });
+
   it('rejects a conceptId with no matching concept', () => {
     const input = loadDemo();
     (input.questions as { conceptId?: string }[])[0].conceptId = 'ghost-concept';
