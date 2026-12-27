@@ -1,0 +1,80 @@
+/*
+ * Injected by the iOS shell beside boot.js. Two jobs: take away what
+ * makes a page feel like a page (the grey tap flash, the copy/look-up
+ * callout, text selection on a stray long press, double-tap zoom), and
+ * add motion to the moments that matter. Colours and layout stay the web
+ * app's own — nothing here knows the palette.
+ */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  overscroll-behavior-y: contain;
+}
+input,
+textarea,
+[contenteditable='true'] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A control gives under the finger, and springs back. */
+  button:not(:disabled),
+  a[href] {
+    transition: transform 160ms cubic-bezier(0.2, 1.6, 0.4, 1);
+  }
+  button:not(:disabled):active,
+  a[href]:active {
+    transform: scale(0.955);
+    transition-duration: 60ms;
+  }
+
+  /* A screen arrives: its blocks rise into place one after another.
+     `backwards`, never `forwards`: a transform animation still in effect
+     makes its element a stacking context, which would trap the full-screen
+     overlays (scratchpad, sticker sheet) under the tab bar. */
+  main > * {
+    animation: qm-rise 420ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  }
+  main > *:nth-child(2) { animation-delay: 45ms; }
+  main > *:nth-child(3) { animation-delay: 90ms; }
+  main > *:nth-child(4) { animation-delay: 135ms; }
+  main > *:nth-child(5) { animation-delay: 180ms; }
+  main > *:nth-child(n + 6) { animation-delay: 225ms; }
+
+  /* The verdict lands with a bounce (right) or a small shake (wrong). */
+  [data-verdict='correct'] {
+    animation: qm-pop 520ms cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+  }
+  [data-verdict='wrong'] {
+    animation: qm-shake 420ms ease-out backwards;
+  }
+
+  /* The tab you are on stands a little taller. */
+  [data-testid='tab-bar'] [aria-current='page'] svg {
+    animation: qm-pop 380ms cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+  }
+}
+
+@keyframes qm-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes qm-pop {
+  0% { opacity: 0; transform: scale(0.9); }
+  60% { opacity: 1; transform: scale(1.03); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes qm-shake {
+  0% { opacity: 0; transform: translateX(0); }
+  20% { opacity: 1; transform: translateX(-7px); }
+  45% { transform: translateX(6px); }
+  70% { transform: translateX(-3px); }
+  100% { opacity: 1; transform: none; }
+}

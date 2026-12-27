@@ -20,6 +20,11 @@ targets:
     platform: iOS
     sources:
       - path: App
+        excludes:
+          - Web
+      # boot.js / boot.css are injected into the page, not compiled.
+      - path: App/Web
+        buildPhase: resources
       - path: Generated/Assets.xcassets
       # The built web app, copied into the bundle as one folder so its
       # directory layout (one index.html per route) survives.
@@ -48,6 +53,7 @@ targets:
         LSRequiresIPhoneOS: true
         UILaunchScreen:
           UIColorName: LaunchBackground
+          UIImageName: Splash
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         UISupportedInterfaceOrientations~ipad:

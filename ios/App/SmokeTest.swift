@@ -16,10 +16,29 @@ enum SmokeTest {
     private static var started = false
     private static var results: [[String: Any]] = []
 
+    /// Runs in the page as an async function body. `persisted` is what a
+    /// PREVIOUS launch left in localStorage (CI launches the app twice:
+    /// progress has to survive the app being killed). `sync` is one
+    /// read-only request to the sync server with a throwaway key — it
+    /// proves the app's origin (app://localhost) gets through CORS with
+    /// an Authorization header, which is all cloud sync needs.
     private static let probe = """
-    (function () {
-      var storage = false;
-      try { localStorage.setItem('quizmill.smoke', '1'); storage = localStorage.getItem('quizmill.smoke') === '1'; } catch (e) {}
+      var storage = false, persisted = null;
+      try {
+        persisted = localStorage.getItem('quizmill.smoke.persist');
+        localStorage.setItem('quizmill.smoke.persist', persisted || String(Date.now()));
+        storage = localStorage.getItem('quizmill.smoke.persist') !== null;
+      } catch (e) {}
+      var sync = null;
+      if (syncUrl) {
+        try {
+          var res = await fetch(syncUrl + '/v1/rows?pack=ios-smoke', {
+            headers: { authorization: 'Bearer QM-SMOKE-' + Math.random().toString(36).slice(2, 7).toUpperCase() + '-TESTS-IOSAP' }
+          });
+          var rows = await res.json();
+          sync = { status: res.status, tables: Object.keys(rows).sort() };
+        } catch (e) { sync = { error: String(e && e.message || e) }; }
+      }
       return JSON.stringify({
         href: location.href,
         title: document.title,
@@ -29,15 +48,16 @@ enum SmokeTest {
         secureContext: window.isSecureContext,
         subtle: !!(window.crypto && window.crypto.subtle),
         localStorage: storage,
-        indexedDB: !!window.indexedDB,
+        persisted: persisted,
+        sync: sync,
         serviceWorker: 'serviceWorker' in navigator,
         speechSynthesis: 'speechSynthesis' in window,
         share: !!navigator.share,
         standalone: navigator.standalone === true,
-        hydrated: !!document.querySelector('[data-smoke-hydrated]') || Object.keys(document.body).some(function (k) { return k.indexOf('__react') === 0; }) || Array.prototype.some.call(document.querySelectorAll('button,a'), function (el) { return Object.keys(el).some(function (k) { return k.indexOf('__react') === 0; }); }),
+        nativeStyle: !!document.querySelector('style[data-quizmill-native]'),
+        hydrated: Array.prototype.some.call(document.querySelectorAll('button,a'), function (el) { return Object.keys(el).some(function (k) { return k.indexOf('__react') === 0; }); }),
         errors: window.__QUIZMILL_ERRORS__ || []
       });
-    })()
     """
 
     static func pageDidFinish(_ webView: WKWebView) {
@@ -45,14 +65,16 @@ enum SmokeTest {
             guard !remaining.isEmpty else { return }
             started = true
         }
+        // Only the first page asks the sync server; one request a run.
+        let syncUrl = results.isEmpty ? (ProcessInfo.processInfo.environment["QUIZMILL_SMOKE_SYNC"] ?? "") : ""
         // Give the page time to hydrate and settle before looking at it.
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
-            webView.evaluateJavaScript(probe) { value, error in
-                if let json = value as? String,
+            webView.callAsyncJavaScript(probe, arguments: ["syncUrl": syncUrl], in: nil, in: .page) { result in
+                if case .success(let value) = result, let json = value as? String,
                    let object = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] {
                     results.append(object)
                 } else {
-                    results.append(["error": String(describing: error)])
+                    results.append(["error": String(describing: result)])
                 }
                 write(done: false)
                 next(webView)

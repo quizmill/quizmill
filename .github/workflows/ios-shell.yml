@@ -29,6 +29,10 @@ jobs:
   simulator:
     runs-on: macos-26
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone, iPad]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -70,48 +74,67 @@ jobs:
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO | tail -40
 
+      # Launched twice: the second launch must find what the first one
+      # stored (progress survives the app being killed), and the first asks
+      # the sync server one read-only question from inside the app.
       - name: Run it and walk the routes
         working-directory: ios
         env:
           SIMCTL_CHILD_QUIZMILL_SMOKE: /,/practice/,/progress/,/settings/,/packs/
+          SIMCTL_CHILD_QUIZMILL_SMOKE_SYNC: https://sync.quizmill.dev
         run: |
           device=$(xcrun simctl list devices available -j |
-            jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+            jq -r '[.devices[][] | select(.name | startswith("${{ matrix.device }}"))][0].udid')
           xcrun simctl boot "$device"
           xcrun simctl bootstatus "$device" -b
           app=build/Build/Products/Debug-iphonesimulator/QuizmillApp.app
           bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
           xcrun simctl install "$device" "$app"
-          xcrun simctl launch "$device" "$bundle"
           mkdir -p smoke
-          for i in $(seq 1 40); do
-            sleep 3
+          for launch in 1 2; do
+            xcrun simctl launch "$device" "$bundle"
             data=$(xcrun simctl get_app_container "$device" "$bundle" data)
-            if [ -f "$data/Documents/smoke.json" ]; then
-              cp "$data/Documents/smoke.json" smoke/smoke.json
-              [ -f smoke/first.png ] || xcrun simctl io "$device" screenshot smoke/first.png
-              jq -e '.done' smoke/smoke.json >/dev/null && break
-            fi
+            rm -f "$data/Documents/smoke.json"
+            sleep 1
+            xcrun simctl io "$device" screenshot "smoke/launch-$launch-splash.png"
+            for i in $(seq 1 40); do
+              sleep 3
+              if [ -f "$data/Documents/smoke.json" ]; then
+                cp "$data/Documents/smoke.json" "smoke/smoke-$launch.json"
+                [ -f "smoke/launch-$launch-first.png" ] || xcrun simctl io "$device" screenshot "smoke/launch-$launch-first.png"
+                jq -e '.done' "smoke/smoke-$launch.json" >/dev/null && break
+              fi
+            done
+            xcrun simctl io "$device" screenshot "smoke/launch-$launch-last.png"
+            xcrun simctl terminate "$device" "$bundle"
           done
-          xcrun simctl io "$device" screenshot smoke/last.png
-          cat smoke/smoke.json
+          cat smoke/smoke-1.json
 
       - name: Upload what it saw
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ios-smoke
+          name: ios-smoke-${{ matrix.device }}
           path: ios/smoke
 
       - name: Check every route loaded its own page
         working-directory: ios
         run: |
-          jq -e '
-            .done
-            and (.pages | length) == 5
-            and all(.pages[]; .textLength > 40 and .localStorage and .hydrated and (.errors | length) == 0)
-            and (.pages | map(.href) == [
-              "app://localhost/", "app://localhost/practice/", "app://localhost/progress/",
-              "app://localhost/settings/", "app://localhost/packs/"])
-            and (.pages | map(.text) | unique | length) == 5
-          ' smoke/smoke.json
+          for launch in 1 2; do
+            jq -e '
+              .done
+              and (.pages | length) == 5
+              and all(.pages[]; .textLength > 40 and .localStorage and .hydrated and .nativeStyle and (.errors | length) == 0)
+              and (.pages | map(.href) == [
+                "app://localhost/", "app://localhost/practice/", "app://localhost/progress/",
+                "app://localhost/settings/", "app://localhost/packs/"])
+              and (.pages | map(.text) | unique | length) == 5
+            ' "smoke/smoke-$launch.json"
+          done
+
+      - name: Check storage survived the relaunch, and sync is reachable
+        working-directory: ios
+        run: |
+          jq -e '.pages[0].persisted == null and .pages[0].sync.status == 200 and (.pages[0].sync.tables | index("attempts"))' smoke/smoke-1.json
+          first=$(jq -r '.pages[4].persisted' smoke/smoke-1.json)
+          jq -e --arg first "$first" '.pages[0].persisted == $first' smoke/smoke-2.json

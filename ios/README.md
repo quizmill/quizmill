@@ -12,9 +12,25 @@ No Mac needed: GitHub's macOS runners compile, sign and upload it.
 |---|---|
 | `App/AssetSchemeHandler.swift` | serves the bundled files at `app://localhost/`, one `index.html` per route like the static host the export expects |
 | `App/WebViewController.swift` | the web view, plus what a browser tab gives for free: `confirm()` dialogs, downloads (to the share sheet), links that leave the app |
+| `App/Web/boot.js`, `boot.css` | injected into every page: reports taps, moments (a verdict, a sticker, a finished round) and the page colour to the native side; removes page-isms (tap flash, text selection) and adds motion |
+| `App/Feedback.swift` | what a moment feels like: haptics, synthesised chimes, native confetti |
+| `preview.mjs` | the shell's web half in a headless browser at iPhone size — screenshots and the native message log, on any OS |
 | `App/SmokeTest.swift` | debug builds only: walks routes in the simulator and writes what it saw, for CI |
 | `prepare.mjs` | stages a built app into `Generated/` — the web files, the 1024px icon rasterised from the pack's own icon, the launch colour |
 | `project.yml` | [XcodeGen](https://github.com/yonaskolb/XcodeGen) spec; the `.xcodeproj` is generated, never committed |
+
+## Previewing without a Mac
+
+```
+npm run build && node ios/preview.mjs out        # screenshots in ios/preview/
+PREVIEW_SCHEME=dark PREVIEW_LOOK=poster node ios/preview.mjs out
+```
+
+Runs the built app with the same `boot.js` / `boot.css` the shell injects
+and a fake native bridge, walks home → a round → both verdicts, and
+prints what the native side would have been told. It cannot show the
+native half (haptics, sound, confetti, the launch animation) — that is
+what the simulator job is for.
 
 ## Workflows
 

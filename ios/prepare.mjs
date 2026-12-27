@@ -8,9 +8,9 @@
  * `<pack-id>-app/` from `quizmill build`. This writes ios/Generated/:
  *
  *   web/                the app, served to the web view at app://localhost/
- *   Assets.xcassets/    AppIcon (1024px, from the app's own icon) and the
- *                       LaunchBackground colour (the manifest's
- *                       background_color, so launch → first paint is one colour)
+ *   Assets.xcassets/    AppIcon (1024px, from the app's own icon), Splash
+ *                       (the rounded icon, shown centred at launch) and the
+ *                       LaunchBackground colour behind it (the theme colour)
  *
  * and prints `IOS_APP_NAME=…` / `IOS_BUNDLE_ID=…` lines (defaults derived
  * from the manifest, for the workflow to append to $GITHUB_ENV).
@@ -55,7 +55,6 @@ function rgb(hex, fallback) {
   return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
 }
 const theme = rgb(manifest.theme_color, [59, 120, 224]);
-const background = rgb(manifest.background_color, [248, 250, 252]);
 
 // --- icon ------------------------------------------------------------
 /** CRC-32 of a PNG chunk (type + data). */
@@ -134,6 +133,21 @@ fs.writeFileSync(
   path.join(assets, 'AppIcon.appiconset', 'icon-1024.png'),
   opaquePng(rendered.pixels, ICON_SIZE, theme),
 );
+// The launch picture: the rounded `any` icon (its own corners, on
+// transparency) at 132pt, drawn at 3× and scaled down by the system.
+const SPLASH_PT = 132;
+const splashFile = [path.join(appDir, 'icon.svg'), iconFile].find((file) => fs.existsSync(file));
+const splash = new Resvg(fs.readFileSync(splashFile), {
+  fitTo: { mode: 'width', value: SPLASH_PT * 3 },
+  font: { loadSystemFonts: true, defaultFontFamily: 'Helvetica Neue', sansSerifFamily: 'Helvetica Neue' },
+}).render();
+writeJson(path.join(assets, 'Splash.imageset', 'Contents.json'), {
+  images: [{ filename: 'splash@3x.png', idiom: 'universal', scale: '3x' }],
+  info,
+});
+fs.writeFileSync(path.join(assets, 'Splash.imageset', 'splash@3x.png'), splash.asPng());
+
+const background = theme;
 writeJson(path.join(assets, 'LaunchBackground.colorset', 'Contents.json'), {
   colors: [
     {
