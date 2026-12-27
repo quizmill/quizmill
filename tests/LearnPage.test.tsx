@@ -255,7 +255,7 @@ describe('Home', () => {
     const card = byTestId<HTMLAnchorElement>('topics-card');
     expect(card?.getAttribute('href')).toMatch(/^\/learn\/?$/);
     expect(card?.textContent).toContain('0/6 stars');
-    expect(card?.textContent).toContain('next: The greenhouse effect (Voyage of the Kestrel)');
+    expect(card?.textContent).toContain('0/6 stars · next: The greenhouse effect');
   });
 });
 

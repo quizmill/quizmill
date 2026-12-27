@@ -209,6 +209,27 @@ describe('PackHome category stats', () => {
     expect(categoryStatLine('Planets & Moons')).toContain('2/14 answered');
   });
 
+  it('fills each category card as far as the category is covered', async () => {
+    const fill = (key: string) =>
+      container.querySelector(`[data-testid="category-fill-${key}"]`) as HTMLElement | null;
+    await render();
+    expect(fill('planets')?.getAttribute('data-covered')).toBe('0');
+
+    localStorage.setItem(
+      ATTEMPTS_KEY,
+      JSON.stringify(
+        ['001', '002', '003', '004', '005', '006', '007'].map((n) =>
+          attempt(`demo-planets-${n}`, 'planets', true),
+        ),
+      ),
+    );
+    await render();
+    // 7 of the 14 planets questions: the card is half full.
+    expect(fill('planets')?.getAttribute('data-covered')).toBe('50');
+    expect(fill('planets')?.style.width).toBe('50%');
+    expect(fill('space-exploration')?.getAttribute('data-covered')).toBe('0');
+  });
+
   it('counts a re-answered question once, not per attempt (regression: "8/4")', async () => {
     // The same question answered in two sessions (wrong, then rescued).
     // The numerator must be distinct questions — never more than available.
@@ -227,7 +248,7 @@ describe('PackHome category stats', () => {
     expect(line).toContain('1/14 answered');
     // Accuracy reflects the latest cold look (rescued → correct), and can
     // never read above 100%.
-    expect(line).toContain('100% accuracy');
+    expect(line).toContain('· 100%');
   });
 });
 
