@@ -17,7 +17,8 @@ import type { ActivePack } from '@/pack/runtime';
 export const PACK_ASSETS_CACHE = 'quizmill-pack-assets';
 
 /**
- * Every image URL a pack references, deduped in first-seen order:
+ * Every image URL a pack references (question and option images, then
+ * journey illustrations), deduped in first-seen order:
  * absolute http(s) image paths as-is, relative ones resolved against the
  * pack's assetsBase — or skipped when it has none (a file-picker insert;
  * nothing to prefetch from). Images a bundle embedded in the pack itself
@@ -39,6 +40,8 @@ export function collectPackImageUrls(pack: ActivePack): string[] {
     add(q.image);
     for (const o of q.options ?? []) add(o.image);
   }
+  // The illustration heading a journey on the Topics page.
+  for (const j of pack.manifest.journeys ?? []) add(j.image);
   return [...urls];
 }
 
