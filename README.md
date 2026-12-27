@@ -197,6 +197,13 @@ Beyond the required fields, all optional:
   place once tapped), a practice round of just its questions, and up to
   three stars derived from attempts. Topics a learner keeps getting wrong
   are listed first. Order `concepts.json` easiest first
+- **journeys** — manifest `journeys` lays one category's topics out as
+  stops along a story: an `intro`, then per stop a `title`, a `story`
+  passage and the `topics` (concept ids) studied there, and an optional
+  `ending`. A stop is cleared once each of its topics has a star, and its
+  passage is revealed once the stops before it are cleared. The story is
+  the only thing that waits: every topic stays open. Two or three topics
+  a stop makes a stop one sitting
 - **levels** — a second axis beside category: manifest `levels`
   (`[{key,label}]`) + `levelsLabel` (the axis name, e.g. "Year" or
   "Difficulty band") + a `level` on each question, exposed as a filter.
