@@ -3,7 +3,8 @@ import UniformTypeIdentifiers
 import WebKit
 
 /// Serves the built quizmill app (the static export copied into the bundle
-/// as `web/`) to the web view at `app://localhost/`.
+/// as `web/`, or a newer build fetched over the air — WebFiles) to the web
+/// view at `app://localhost/`.
 ///
 /// It behaves like the static host the export is written for: a directory
 /// URL answers with its `index.html`, a missing page with `404.html`. That
@@ -13,12 +14,6 @@ import WebKit
 final class AssetSchemeHandler: NSObject, WKURLSchemeHandler {
     static let scheme = "app"
     static let origin = "app://localhost"
-
-    private let root: URL
-
-    init(root: URL) {
-        self.root = root.standardizedFileURL
-    }
 
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         guard let url = task.request.url else {
@@ -72,13 +67,9 @@ final class AssetSchemeHandler: NSObject, WKURLSchemeHandler {
         return (existingFile("/404.html"), 404)
     }
 
+    /// The bundled file, or its over-the-air replacement (WebFiles).
     private func existingFile(_ path: String) -> URL? {
-        let file = root.appendingPathComponent(path).standardizedFileURL
-        guard file.path.hasPrefix(root.path + "/") else { return nil }
-        var isDirectory: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: file.path, isDirectory: &isDirectory),
-              !isDirectory.boolValue else { return nil }
-        return file
+        WebFiles.shared.file(String(path.drop(while: { $0 == "/" })))
     }
 
     private func respond(
@@ -89,9 +80,8 @@ final class AssetSchemeHandler: NSObject, WKURLSchemeHandler {
             "Content-Type": type,
             "Content-Length": String(body.count),
             "Accept-Ranges": "bytes",
-            // The files only change when the app itself is updated, and a
-            // fresh install replaces them all; never let WebKit hold a copy
-            // from the previous version.
+            // The files change under the same URLs when the app or its web
+            // build is updated; never let WebKit hold a copy from before.
             "Cache-Control": "no-cache",
         ]
         headers.merge(extra) { _, new in new }

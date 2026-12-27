@@ -59,6 +59,10 @@ const context = await browser.newContext({
   isMobile: true,
   hasTouch: true,
   colorScheme: scheme,
+  // PREVIEW_VIDEO=1 also records the walk (video/*.webm in the out dir).
+  ...(process.env.PREVIEW_VIDEO
+    ? { recordVideo: { dir: path.join(outDir, 'video'), size: { width: DEVICE.width, height: DEVICE.height - DEVICE.statusBar } } }
+    : {}),
 });
 const log = [];
 await context.exposeBinding('__nativePost', (_source, message) => { log.push(message); });
@@ -141,6 +145,7 @@ const summary = {
   errors,
 };
 console.log(JSON.stringify(summary, null, 2));
+await context.close();
 await browser.close();
 server.close();
 if (errors.length || !summary.moments.includes('correct') || !summary.chrome.length) process.exit(1);

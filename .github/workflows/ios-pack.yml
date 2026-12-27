@@ -63,6 +63,19 @@ on:
         description: Engine ref the iOS shell (ios/) is taken from
         type: string
         default: main
+      ota_project:
+        description: >-
+          Cloudflare Pages project to publish the web build to, for
+          over-the-air updates: installed apps fetch newer content from
+          its `ota_branch` preview and the app built here is told where
+          that is. Empty — no over-the-air updates. Needs the
+          CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets.
+        type: string
+        default: ''
+      ota_branch:
+        description: Pages branch the over-the-air build is published on
+        type: string
+        default: ios
       engine_ref:
         description: >-
           Build the web app on this engine git ref instead of the published
@@ -75,7 +88,9 @@ on:
           secrets below and a paid Apple Developer membership);
           'ipa' — no signing and no secrets: an unsigned .ipa artifact, to
           install with a free Apple ID through a sideloading tool
-          (ios/README.md)
+          (ios/README.md);
+          'ota' — no app build at all: only publish the web build for
+          installed apps to fetch (needs `ota_project`)
         type: string
         default: testflight
       sync_url:
@@ -99,6 +114,10 @@ on:
         required: false
       APPLE_TEAM_ID:
         required: false
+      CLOUDFLARE_API_TOKEN:
+        required: false
+      CLOUDFLARE_ACCOUNT_ID:
+        required: false
 
 permissions:
   contents: read
@@ -106,6 +125,8 @@ permissions:
 jobs:
   web:
     runs-on: ubuntu-latest
+    outputs:
+      update_url: ${{ steps.ota.outputs.url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -138,6 +159,37 @@ jobs:
           git clone --quiet --branch '${{ inputs.engine_ref }}' https://github.com/quizmill/quizmill.git "$RUNNER_TEMP/engine"
           QUIZMILL_ENGINE="$RUNNER_TEMP/engine" node "$RUNNER_TEMP/engine/cli/bin/quizmill.js" build ${{ inputs.pack }}
 
+      # The manifest (every file's hash) goes into the app AND onto the
+      # server, so the two agree on which build this is.
+      - name: Write the over-the-air manifest
+        run: |
+          git clone --quiet --depth 1 --branch '${{ inputs.shell_ref }}' https://github.com/quizmill/quizmill.git "$RUNNER_TEMP/shell"
+          node "$RUNNER_TEMP/shell/ios/manifest.mjs" '${{ inputs.app }}'
+
+      - name: Publish it for installed apps
+        id: ota
+        if: inputs.ota_project != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # A branch deploy is served at <branch>.<project's pages.dev name>.
+          subdomain=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/${{ inputs.ota_project }}" |
+            jq -r '.result.subdomain')
+          url="https://${{ inputs.ota_branch }}.$subdomain/"
+          npx --yes wrangler@4 pages deploy '${{ inputs.app }}' \
+            --project-name '${{ inputs.ota_project }}' --branch '${{ inputs.ota_branch }}' --commit-dirty=true
+          # What the host serves must be byte-for-byte what the manifest
+          # promises, or every phone would reject the update.
+          for attempt in 1 2 3 4 5; do
+            node "$RUNNER_TEMP/shell/ios/manifest.mjs" '${{ inputs.app }}' --verify "$url" && ok=1 && break
+            sleep 15
+          done
+          [ -n "$ok" ]
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "### Over-the-air build $(jq -r .build '${{ inputs.app }}/ota.json') published" >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/upload-artifact@v4
         with:
           name: ios-web
@@ -147,6 +199,7 @@ jobs:
 
   app:
     needs: web
+    if: inputs.distribution != 'ota'
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -185,6 +238,7 @@ jobs:
         working-directory: ios
         env:
           IOS_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          IOS_UPDATE_URL: ${{ needs.web.outputs.update_url }}
         run: |
           brew install xcodegen
           xcodegen generate

@@ -15,9 +15,30 @@ No Mac needed: GitHub's macOS runners compile, sign and upload it.
 | `App/Web/boot.js`, `boot.css` | injected into every page: reports taps, moments (a verdict, a sticker, a finished round) and the page colour to the native side; removes page-isms (tap flash, text selection) and adds motion |
 | `App/Feedback.swift` | what a moment feels like: haptics, synthesised chimes, native confetti |
 | `preview.mjs` | the shell's web half in a headless browser at iPhone size — screenshots and the native message log, on any OS |
+| `App/Updater.swift` | over-the-air web builds: fetches the server's manifest, downloads only the files whose hash changed, verifies each, and serves the new build from the next launch |
+| `manifest.mjs` | writes a build's `ota.json` (every file's SHA-256), and `--verify`s a deployed copy against it |
 | `App/SmokeTest.swift` | debug builds only: walks routes in the simulator and writes what it saw, for CI |
 | `prepare.mjs` | stages a built app into `Generated/` — the web files, the 1024px icon rasterised from the pack's own icon, the launch colour |
 | `project.yml` | [XcodeGen](https://github.com/yonaskolb/XcodeGen) spec; the `.xcodeproj` is generated, never committed |
+
+## Over-the-air updates
+
+The app is a web build inside a native shell, and the web build is the
+part that changes — questions, screens, styling. With `ota_project` set,
+`ios-pack.yml` publishes every web build to a Cloudflare Pages branch and
+tells the app where; the app then checks at launch (and on returning to
+the foreground), downloads only the files that changed, verifies each
+against the manifest's SHA-256 and serves the new build from the next
+launch — or on return from five minutes in the background, never under
+a learner mid-question. A failed or partial download is discarded and
+the app carries on with what it has.
+
+`distribution: ota` runs only that publish step, on Linux: a content push
+reaches installed apps with no app build, no Mac minutes and no cable.
+Only a change to the shell itself (this directory) needs a new app.
+
+An installed app keeps working offline on the build it has; an app
+update that carries newer content than the last download wins.
 
 ## Previewing without a Mac
 

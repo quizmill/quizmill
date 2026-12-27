@@ -7,7 +7,8 @@
  * `<built-app-dir>` is a static export — `out/` from `npm run build`, or
  * `<pack-id>-app/` from `quizmill build`. This writes ios/Generated/:
  *
- *   web/                the app, served to the web view at app://localhost/
+ *   web/                the app, served to the web view at app://localhost/,
+ *                       with ota.json — the manifest of this web build
  *   Assets.xcassets/    AppIcon (1024px, from the app's own icon), Splash
  *                       (the rounded icon, shown centred at launch) and the
  *                       LaunchBackground colour behind it (the theme colour)
@@ -26,6 +27,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { Resvg } from '@resvg/resvg-js';
+import { ensureManifest } from './manifest.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ICON_SIZE = 1024;
@@ -41,6 +43,9 @@ const generated = path.join(here, 'Generated');
 fs.rmSync(generated, { recursive: true, force: true });
 
 // --- the web app -----------------------------------------------------
+// The over-the-air manifest travels inside the app, so the shell knows
+// exactly which web build it was born with (see manifest.mjs).
+const ota = ensureManifest(appDir);
 const web = path.join(generated, 'web');
 fs.cpSync(appDir, web, { recursive: true });
 // No service worker in the shell: the files are already on the device, and
@@ -169,5 +174,6 @@ const slug = String(manifest.name || name)
   .toLowerCase()
   .replace(/[^a-z0-9]+/g, '-')
   .replace(/^-+|-+$/g, '');
+console.log(`IOS_WEB_BUILD=${ota.build}`);
 console.log(`IOS_APP_NAME=${name}`);
 console.log(`IOS_BUNDLE_ID=dev.quizmill.${slug || 'app'}`);

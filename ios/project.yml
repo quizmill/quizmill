@@ -8,6 +8,7 @@
 #   IOS_VERSION      marketing version, X.Y.Z
 #   IOS_BUILD        build number, must rise with every upload
 #   IOS_TEAM_ID      Apple developer team (empty for simulator builds)
+#   IOS_UPDATE_URL   where over-the-air web builds live (empty: none)
 name: QuizmillApp
 options:
   bundleIdPrefix: dev.quizmill
@@ -65,6 +66,13 @@ targets:
         # exempt, and saying so here spares a compliance question on
         # every TestFlight build.
         ITSAppUsesNonExemptEncryption: false
+        # Where newer web builds are fetched from (App/Updater.swift);
+        # empty builds an app that only ever serves what it shipped with.
+        QuizmillUpdateURL: ${IOS_UPDATE_URL}
+        # Lets a debug build fetch an update from a server on this machine
+        # (the simulator smoke test); real updates are HTTPS only.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
         # Hands-free practice listens for spoken answers where the web
         # view offers speech recognition.
         NSMicrophoneUsageDescription: Hands-free practice listens for your spoken answer.

@@ -23,11 +23,9 @@ final class WebViewController: UIViewController {
     override var preferredStatusBarStyle: UIStatusBarStyle { darkChrome ? .lightContent : .darkContent }
 
     override func loadView() {
-        let webRoot = Bundle.main.resourceURL!.appendingPathComponent("web", isDirectory: true)
-
         let configuration = WKWebViewConfiguration()
         configuration.setURLSchemeHandler(
-            AssetSchemeHandler(root: webRoot), forURLScheme: AssetSchemeHandler.scheme
+            AssetSchemeHandler(), forURLScheme: AssetSchemeHandler.scheme
         )
         configuration.allowsInlineMediaPlayback = true
         configuration.mediaTypesRequiringUserActionForPlayback = []
@@ -99,6 +97,36 @@ final class WebViewController: UIViewController {
         webView.load(URLRequest(url: startURL))
         // Whatever happens to the first load, never sit on the splash.
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in self?.reveal() }
+
+        Updater.shared.check(force: true)
+        let center = NotificationCenter.default
+        center.addObserver(
+            self, selector: #selector(didEnterBackground),
+            name: UIApplication.didEnterBackgroundNotification, object: nil
+        )
+        center.addObserver(
+            self, selector: #selector(willEnterForeground),
+            name: UIApplication.willEnterForegroundNotification, object: nil
+        )
+    }
+
+    // MARK: Over-the-air updates
+
+    private var backgroundedAt: Date?
+
+    @objc private func didEnterBackground() {
+        backgroundedAt = Date()
+    }
+
+    /// Back in the foreground. A newer web build that finished downloading
+    /// is switched to here, but only after a real break (five minutes) —
+    /// never under someone who just glanced at a message mid-question.
+    @objc private func willEnterForeground() {
+        let away = backgroundedAt.map { Date().timeIntervalSince($0) } ?? 0
+        if away > 5 * 60, WebFiles.shared.hasStagedBuild, WebFiles.shared.activate() {
+            webView.load(URLRequest(url: startURL))
+        }
+        Updater.shared.check()
     }
 
     // MARK: Launch

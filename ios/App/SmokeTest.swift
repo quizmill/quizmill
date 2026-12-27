@@ -39,7 +39,13 @@ enum SmokeTest {
           sync = { status: res.status, tables: Object.keys(rows).sort() };
         } catch (e) { sync = { error: String(e && e.message || e) }; }
       }
+      var marker = null;
+      try {
+        var m = await fetch('/ota-marker.txt');
+        if (m.ok) marker = (await m.text()).trim();
+      } catch (e) {}
       return JSON.stringify({
+        otaMarker: marker,
         href: location.href,
         title: document.title,
         h1: (document.querySelector('h1') || {}).textContent || '',
@@ -71,7 +77,10 @@ enum SmokeTest {
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
             webView.callAsyncJavaScript(probe, arguments: ["syncUrl": syncUrl], in: nil, in: .page) { result in
                 if case .success(let value) = result, let json = value as? String,
-                   let object = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] {
+                   var object = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] {
+                    // Which web build is being served, and what the updater last did.
+                    object["webBuild"] = WebFiles.shared.build
+                    object["updater"] = Updater.shared.status
                     results.append(object)
                 } else {
                     results.append(["error": String(describing: result)])
