@@ -99,6 +99,13 @@ describe('referencedImages', () => {
     ];
     expect(referencedImages(qs)).toEqual(['fig-1.svg', 'a.svg']);
   });
+
+  it('adds the manifest’s journey illustrations after the bank’s images', () => {
+    const qs = [question({ id: 'q1', image: 'fig-1.svg' })];
+    const manifest = { journeys: [{ image: 'art/sea.svg' }, {}, { image: 'fig-1.svg' }] };
+    expect(referencedImages(qs, manifest)).toEqual(['fig-1.svg', 'art/sea.svg']);
+    expect(referencedImages(qs, {})).toEqual(['fig-1.svg']);
+  });
 });
 
 describe('missingPackAssets', () => {

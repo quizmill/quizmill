@@ -146,6 +146,13 @@ describe('Journey', () => {
     expect(byTestId('journey-ending-planets')).toBeNull();
   });
 
+  it('shows the journey’s illustration, with its description', async () => {
+    await render(<LearnPage />);
+    const img = byTestId('journey-planets')?.querySelector('img');
+    expect(img?.getAttribute('src')).toBe('/pack-assets/kestrel.svg');
+    expect(img?.getAttribute('alt')).toBe('A small survey ship flying past planets');
+  });
+
   it('reveals the next passage once a stop is cleared', async () => {
     seed(TOPIC_QUESTIONS.map((id) => attempt(id, true)));
     await render(<LearnPage />);

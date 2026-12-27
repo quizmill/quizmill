@@ -19,6 +19,8 @@ export interface Journey {
   category: string;
   title: string;
   emoji?: string;
+  image?: string;
+  imageAlt?: string;
   intro: string;
   stops: JourneyStop[];
   ending?: string;
@@ -54,6 +56,8 @@ export function buildJourneys(
       category: j.category,
       title: j.title,
       emoji: j.emoji,
+      image: j.image,
+      imageAlt: j.imageAlt,
       intro: j.intro,
       stops,
       ending: j.ending,
