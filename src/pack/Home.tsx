@@ -71,6 +71,7 @@ import { loadExamShown } from '@/lib/examPref';
 import { formatClock } from '@/lib/examClock';
 import { HomeCard, LockedModeTile, ModeTile } from '@/pack/HomeCard';
 import { StreakChip } from '@/pack/StreakChip';
+import { WeeklyTargetCard } from '@/pack/WeeklyTargetCard';
 import { UpgradeCard } from '@/pack/UpgradeCard';
 import { upgradeOnOffer } from '@/lib/upgrade';
 import { StarterPackCard } from '@/pack/StarterCard';
@@ -305,6 +306,9 @@ export default function PackHome() {
       {/* An exam pack's first question, above the loop: could you pass
           today? Shown until the check is sat or the card is closed. */}
       <CheckPromptCard sessions={sessions} />
+
+      {/* The parent-set weekly target, when Settings has one. */}
+      <WeeklyTargetCard attempts={attempts} />
 
       {mistakeCount > 0 ? (
         <HomeCard
