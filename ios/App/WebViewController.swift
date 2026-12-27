@@ -29,17 +29,33 @@ final class WebViewController: UIViewController {
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
-        // The web app lays itself out against env(safe-area-inset-*)
+        // The bottom tab bar pads itself by env(safe-area-inset-bottom)
         // (viewport-fit=cover), so the scroll view must not inset it again.
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         // Paint the launch colour until the first frame, not a white flash.
         webView.isOpaque = false
-        webView.backgroundColor = UIColor(named: "LaunchBackground") ?? .systemBackground
+        webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
         #if DEBUG
         if #available(iOS 16.4, *) { webView.isInspectable = true }
         #endif
-        view = webView
+
+        // The web view starts BELOW the status bar and runs to the bottom
+        // edge. The web app pads its bottom for the home indicator but not
+        // its top — in a browser or an installed web app the status bar is
+        // never over the page — so a full-screen web view would put the
+        // first row under the clock.
+        let container = UIView()
+        container.backgroundColor = UIColor(named: "LaunchBackground") ?? .systemBackground
+        webView.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(webView)
+        NSLayoutConstraint.activate([
+            webView.topAnchor.constraint(equalTo: container.safeAreaLayoutGuide.topAnchor),
+            webView.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            webView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+        ])
+        view = container
     }
 
     override func viewDidLoad() {
