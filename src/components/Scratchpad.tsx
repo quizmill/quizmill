@@ -12,6 +12,8 @@ import {
   Undo2,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { scratchpadShownPref } from '@/lib/scratchpadPref';
+import { useDevicePref } from '@/lib/useDevicePref';
 import { useLatest } from '@/lib/useLatest';
 import { useClientState } from '@/lib/useMounted';
 import {
@@ -46,7 +48,13 @@ const PEN_WIDTH = 2.5;
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
+/** The scratchpad, unless this device has switched it off in Settings. */
 export function Scratchpad() {
+  const [shown] = useDevicePref(scratchpadShownPref);
+  return shown ? <ScratchpadPanel /> : null;
+}
+
+function ScratchpadPanel() {
   const [data, setData] = useClientState(loadScratchpad, EMPTY_SCRATCHPAD);
   // Full-screen view of the open panel — a transient view preference, so it's
   // kept in component state only (not persisted with the pad's contents).

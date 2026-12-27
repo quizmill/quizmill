@@ -172,10 +172,14 @@ test.describe('scratchpad', () => {
     await page.locator(`${tid('scratchpad-palette')} button`).nth(1).click();
     expect((await pad()).color).toBe('#3b78e0');
 
-    // A second stroke, then undo drops back to one.
-    await page.mouse.move(cx - 30, cy + 30);
+    // A second stroke, then undo drops back to one. The pad closes the
+    // screen, so tapping the palette can scroll it: find the canvas again.
+    const box2 = (await page.locator(tid('scratchpad-canvas')).boundingBox())!;
+    const cx2 = box2.x + box2.width / 2;
+    const cy2 = box2.y + box2.height / 2;
+    await page.mouse.move(cx2 - 30, cy2 + 30);
     await page.mouse.down();
-    await page.mouse.move(cx + 30, cy + 30);
+    await page.mouse.move(cx2 + 30, cy2 + 30);
     await page.mouse.up();
     expect((await pad()).strokes.length).toBe(2);
 

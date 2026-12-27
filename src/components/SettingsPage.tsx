@@ -16,6 +16,7 @@ import {
   Timer,
   Trash2,
   Wheat,
+  NotebookPen,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { APP_CONFIG } from '@/config';
@@ -61,6 +62,7 @@ import {
 } from '@/pack/data';
 import { EXAM_SITTING } from '@/pack/exam';
 import { loadExamShown, saveExamShown } from '@/lib/examPref';
+import { loadScratchpadShown, saveScratchpadShown } from '@/lib/scratchpadPref';
 import { enabledGames } from '@/lib/games/registry';
 import { UpgradeCard } from '@/pack/UpgradeCard';
 import { AppUpdateCheck } from '@/components/AppUpdateCheck';
@@ -272,6 +274,11 @@ export function SettingsPage({ extras }: SettingsPageProps) {
     true,
   );
   const [examShown, toggleExamShown] = useDeviceToggle(loadExamShown, saveExamShown, true);
+  const [scratchpadShown, toggleScratchpadShown] = useDeviceToggle(
+    loadScratchpadShown,
+    saveScratchpadShown,
+    true,
+  );
 
   // Usage analytics (device-level) — the anonymous funnel beacon a hosted
   // app sends its author. The card exists only in builds that configure
@@ -532,6 +539,16 @@ export function SettingsPage({ extras }: SettingsPageProps) {
           onToggle={togglePaperMode}
           testId="paper-mode-toggle"
           link={{ href: '/paper/', label: 'Open paper practice', testId: 'open-paper' }}
+        />
+
+        <OptInCard
+          icon={NotebookPen}
+          title="Scratchpad"
+          blurb="A space to write or draw working, at the bottom of each question. Turn it off for a learner who works on paper — notes already in it are kept."
+          checked={scratchpadShown}
+          onToggle={toggleScratchpadShown}
+          testId="scratchpad-setting-toggle"
+          cardTestId="scratchpad-setting"
         />
 
         {/* Only for packs that declare a timed exam: the pack switches it

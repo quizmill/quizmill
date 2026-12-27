@@ -185,7 +185,7 @@ export function RunnerCelebrations({
 /**
  * Everything above the answer: the header (back link + progress), the
  * metadata chip row, the shared scenario stem (only when it has one),
- * the prompt, its image, the scratchpad, and the option buttons.
+ * the prompt, its image, and the option buttons.
  */
 export function QuestionPanel({
   question,
@@ -284,8 +284,6 @@ export function QuestionPanel({
         </div>
       ) : null}
 
-      <Scratchpad />
-
       {multi || matching ? (
         <div className="-mb-1 flex items-center gap-1.5 text-xs font-semibold text-brand-700">
           <ListChecks className="h-4 w-4" />
@@ -312,9 +310,20 @@ export function QuestionPanel({
 /**
  * Below the options: the "Check answer" button while choosing, then the
  * feedback box — verdict, the right answer when missed, explanation,
- * concept card, source, note origin, vote + note rows, and Next.
+ * concept card, source, note origin, vote + note rows, and Next. The
+ * scratchpad closes the screen: it is there for whoever wants working
+ * space, and out of the way between the question and its answers.
  */
-export function AnswerPanel({
+export function AnswerPanel(props: Parameters<typeof AnswerBody>[0]) {
+  return (
+    <>
+      <AnswerBody {...props} />
+      <Scratchpad />
+    </>
+  );
+}
+
+function AnswerBody({
   question,
   selected,
   stage,
