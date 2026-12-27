@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, RefreshCw, Home } from 'lucide-react';
+import { ArrowRight, BookOpen, RefreshCw, Home } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import {
   useRecordAttempt,
@@ -39,6 +39,7 @@ import {
 import { paperSubject } from '@/pack/papers';
 import { PACK_TOPIC_BY_ID, topicProgressById } from '@/pack/topics';
 import { TopicStars } from '@/pack/TopicStars';
+import { journeyProgress, nextTopicAtStop, topicPlace } from '@/pack/journeys';
 import { nextStarHint } from '@/lib/topics';
 import {
   MIXED_LABEL,
@@ -432,9 +433,18 @@ export function PackPracticeRunner(props: Props) {
 /** The topic's standing after a round, read fresh from storage so the
  *  round just finished is counted. */
 function TopicResult({ topicId }: { topicId: string }) {
-  const progress = topicProgressById(loadAttempts()).get(topicId);
+  const all = topicProgressById(loadAttempts());
+  const progress = all.get(topicId);
   if (!progress) return null;
   const hint = nextStarHint(progress);
+  // On a journey, say when this round's topic has its stop cleared: the
+  // next part of the story is waiting on the Topics page.
+  const place = topicPlace(topicId);
+  const stopCleared =
+    place !== null && journeyProgress(place.journey, all).stops[place.stopIndex].cleared;
+  // One sitting covers a stop: point at the stop's next topic without a
+  // star, so the learner carries straight on.
+  const nextInStop = place ? nextTopicAtStop(place.stop, topicId, all) : null;
   return (
     <div
       className="mb-2 flex flex-col items-center gap-1.5 rounded-xl bg-ink-50 px-4 py-3"
@@ -444,6 +454,21 @@ function TopicResult({ topicId }: { topicId: string }) {
       <p className="text-sm font-medium text-ink-700">
         {hint ?? 'Topic mastered — three stars!'}
       </p>
+      {place && stopCleared ? (
+        <p className="text-sm text-ink-600" data-testid="journey-stop-cleared">
+          Stop {place.stopIndex + 1} of {place.journey.title} is cleared. The story goes on.
+        </p>
+      ) : null}
+      {place && nextInStop ? (
+        <Link
+          href={`/learn/?topic=${nextInStop.id}`}
+          data-testid="journey-next-in-stop"
+          className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 underline underline-offset-2"
+        >
+          Next at this stop: {nextInStop.concept.title}
+          <ArrowRight className="h-4 w-4" aria-hidden />
+        </Link>
+      ) : null}
     </div>
   );
 }

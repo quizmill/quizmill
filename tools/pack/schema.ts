@@ -257,6 +257,42 @@ export const packModesSchema = z.object({
   paper: z.boolean().optional(),
 });
 
+/**
+ * Optional story journeys (additive). A journey lays one category's
+ * topics out as stops along a story: an intro, then a passage per stop,
+ * each naming the topics (concept ids) studied there, and an optional
+ * ending. A stop is cleared once every one of its topics has a star, and
+ * a stop's passage is revealed once the stops before it are cleared — so
+ * the story is the reward for learning, and nothing else gates on it:
+ * every topic stays open whatever the story has reached. Progress is the
+ * topics' own stars; a journey stores nothing. Absent → the Topics page
+ * lists topics plainly, exactly as today.
+ */
+export const packJourneyStopSchema = z.object({
+  /** The stop's name on the path, e.g. "The grain ledger". */
+  title: z.string().min(1).max(60),
+  /** The passage revealed on reaching this stop. Plain text; blank lines
+   *  split paragraphs. */
+  story: z.string().min(1).max(700),
+  /** Concept ids studied at this stop, in order. Each must be a topic of
+   *  the journey's category and may sit in only one stop. */
+  topics: z.array(z.string().regex(slug).max(60)).min(1).max(12),
+});
+
+export const packJourneySchema = z.object({
+  /** The category whose topics this journey lays out (one journey each). */
+  category: z.string().regex(slug).max(40),
+  /** The journey's name, e.g. "The bakers of Rome". */
+  title: z.string().min(3).max(60),
+  /** One emoji as the journey's badge. */
+  emoji: z.string().min(1).max(8).optional(),
+  /** Scene-setting passage, shown from the start. */
+  intro: z.string().min(1).max(700),
+  stops: z.array(packJourneyStopSchema).min(1).max(20),
+  /** Closing passage, revealed once every stop is cleared. */
+  ending: z.string().min(1).max(700).optional(),
+});
+
 export const packManifestSchema = z
   .object({
     /** The one accepted format version — see the file header. A pack
@@ -311,6 +347,8 @@ export const packManifestSchema = z
     progression: packProgressionSchema.optional(),
     /** Optional upgrade pitch card — see packUpgradeSchema. */
     upgrade: packUpgradeSchema.optional(),
+    /** Optional story journeys over topics — see packJourneySchema. */
+    journeys: z.array(packJourneySchema).min(1).max(12).optional(),
   })
   .superRefine((m, ctx) => {
     const keys = m.categories.map((c) => c.key);
@@ -804,6 +842,59 @@ export function validatePack(input: PackFiles): PackValidationResult {
         errors.push(
           `questions.json[${q.id}]: conceptId "${q.conceptId}" not found in concepts.json`,
         );
+      }
+    }
+
+    // Journeys: one per category, over that category's topics (a concept
+    // with questions, filed under the category most of them sit in — the
+    // rule the Topics page groups by), each topic in at most one stop.
+    const journeys = manifest.data.journeys ?? [];
+    if (journeys.length > 0) {
+      const categoryKeys = new Set(manifest.data.categories.map((c) => c.key));
+      const tally = new Map<string, Map<string, number>>();
+      for (const q of questions) {
+        if (!q.conceptId) continue;
+        const counts = tally.get(q.conceptId) ?? new Map<string, number>();
+        counts.set(q.categoryKey, (counts.get(q.categoryKey) ?? 0) + 1);
+        tally.set(q.conceptId, counts);
+      }
+      const topicCategory = (id: string): string | undefined => {
+        let best: string | undefined;
+        let bestCount = 0;
+        for (const [key, n] of tally.get(id) ?? []) {
+          if (n > bestCount) {
+            best = key;
+            bestCount = n;
+          }
+        }
+        return best;
+      };
+      const seenCategories = new Set<string>();
+      const placed = new Set<string>();
+      for (const j of journeys) {
+        const at = `pack.json: journeys[${j.category}]`;
+        if (!categoryKeys.has(j.category)) {
+          errors.push(`${at}: category not declared in categories`);
+        }
+        if (seenCategories.has(j.category)) {
+          errors.push(`${at}: a category can have only one journey`);
+        }
+        seenCategories.add(j.category);
+        for (const stop of j.stops) {
+          for (const id of stop.topics) {
+            if (!conceptIds.has(id)) {
+              errors.push(`${at}: topic "${id}" not found in concepts.json`);
+            } else if (!tally.has(id)) {
+              errors.push(`${at}: topic "${id}" has no questions linking it`);
+            } else if (topicCategory(id) !== j.category) {
+              errors.push(
+                `${at}: topic "${id}" belongs to category "${topicCategory(id)}", not "${j.category}"`,
+              );
+            }
+            if (placed.has(id)) errors.push(`${at}: topic "${id}" is in more than one stop`);
+            placed.add(id);
+          }
+        }
       }
     }
 

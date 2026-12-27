@@ -40,6 +40,27 @@
   "modes": { "drive": true, "coach": true, "paper": true },
   "games": {},
   "progression": {},
+  "journeys": [
+    {
+      "category": "planets",
+      "title": "Voyage of the Kestrel",
+      "emoji": "🚀",
+      "intro": "You are the newest crew member of the survey ship Kestrel. Your orders are simple: fly outward from the Sun and report what you find.\n\nThe captain hands you the logbook. \"Every world has a reason for being the way it is,\" she says. \"Work it out, and write it down.\"",
+      "stops": [
+        {
+          "title": "The scorched worlds",
+          "story": "The Kestrel swings past Mercury and Venus. Mercury is closer to the Sun, yet your instruments say Venus is hotter.\n\nSomething about Venus is holding the heat in. Find out what.",
+          "topics": ["greenhouse-effect"]
+        },
+        {
+          "title": "Among the giants",
+          "story": "Past the asteroid belt the worlds grow enormous. Jupiter fills the window, its red storm wider than the Earth.\n\nThe captain wants each giant sorted by what it is made of before the Kestrel goes any further.",
+          "topics": ["gas-giants"]
+        }
+      ],
+      "ending": "The logbook is full. The Kestrel turns for home, and the captain signs your report: \"Survey complete.\""
+    }
+  ],
   "sources": [
     { "label": "Original", "name": "Hand-authored", "blurb": "Solar-system facts written for this demo pack." },
     { "label": "NASA", "name": "NASA Science", "blurb": "Cross-checked against public NASA material.", "url": "https://science.nasa.gov/" }

@@ -113,6 +113,24 @@ export type PackManifest = {
   /** Default visual look; 'poster' = the loud campaign style. */
   look?: 'classic' | 'poster';
   modes?: PackModes;
+  /** Story journeys over topics — see packJourneySchema. */
+  journeys?: PackJourney[];
+};
+
+export type PackJourneyStop = {
+  title: string;
+  story: string;
+  /** Concept ids studied at this stop. */
+  topics: string[];
+};
+
+export type PackJourney = {
+  category: string;
+  title: string;
+  emoji?: string;
+  intro: string;
+  stops: PackJourneyStop[];
+  ending?: string;
 };
 
 export type PackScenario = {

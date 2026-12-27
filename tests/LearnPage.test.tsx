@@ -91,7 +91,7 @@ describe('Topics page', () => {
     expect(tile?.textContent).toContain('The greenhouse effect');
     expect(tile?.textContent).toContain('3 questions');
     expect(tile?.querySelector('[data-stars]')?.getAttribute('data-stars')).toBe('0');
-    expect(byTestId('topic-stars-total')?.textContent).toContain('0/3');
+    expect(byTestId('topic-stars-total')?.textContent).toContain('0/6');
     expect(byTestId('topic-focus')).toBeNull();
   });
 
@@ -101,7 +101,7 @@ describe('Topics page', () => {
     const tile = byTestId(`topic-${TOPIC}`);
     expect(tile?.textContent).toContain('3/3 answered · 100% right');
     expect(tile?.querySelector('[data-stars]')?.getAttribute('data-stars')).toBe('3');
-    expect(byTestId('topic-stars-total')?.textContent).toContain('3/3');
+    expect(byTestId('topic-stars-total')?.textContent).toContain('3/6');
   });
 
   it('leads with a weak spot: answered enough to judge, still under the bar', async () => {
@@ -110,6 +110,71 @@ describe('Topics page', () => {
     seed(TOPIC_QUESTIONS.map((id) => attempt(id, false)));
     await render(<LearnPage />);
     expect(byTestId('topic-focus')).toBeNull();
+  });
+});
+
+describe('Journey', () => {
+  const GIANTS = [
+    'demo-planets-002',
+    'demo-planets-006',
+    'demo-planets-008',
+    'demo-planets-009',
+    'demo-planets-011',
+  ];
+
+  it('tells the category as a story: intro, the first stop open, the next one sealed', async () => {
+    await render(<LearnPage />);
+    const journey = byTestId('journey-planets');
+    expect(journey?.textContent).toContain('Voyage of the Kestrel');
+    expect(journey?.textContent).toContain('newest crew member');
+    expect(byTestId('journey-count-planets')?.textContent).toBe('0/2 stops');
+
+    const first = byTestId('journey-stop-planets-0');
+    expect(first?.getAttribute('data-revealed')).toBe('true');
+    expect(first?.textContent).toContain('Something about Venus is holding the heat in');
+
+    const second = byTestId('journey-stop-planets-1');
+    expect(second?.getAttribute('data-revealed')).toBe('false');
+    expect(second?.textContent).not.toContain('Jupiter fills the window');
+    expect(second?.textContent).toContain('Clear stop 1 to read this part of the story.');
+    // Guidance, not disabled content: it has to clear 4.5:1 on the page.
+    expect(byTestId('journey-sealed-planets-1')?.className).toContain('text-ink-500');
+    // The sealed stop's topic is still a link: the story gates nothing.
+    expect(
+      second?.querySelector('[data-testid="topic-gas-giants"]')?.getAttribute('href'),
+    ).toMatch(/topic=gas-giants$/);
+    expect(byTestId('journey-ending-planets')).toBeNull();
+  });
+
+  it('reveals the next passage once a stop is cleared', async () => {
+    seed(TOPIC_QUESTIONS.map((id) => attempt(id, true)));
+    await render(<LearnPage />);
+    expect(byTestId('journey-count-planets')?.textContent).toBe('1/2 stops');
+    expect(byTestId('journey-stop-planets-0')?.getAttribute('data-cleared')).toBe('true');
+    const second = byTestId('journey-stop-planets-1');
+    expect(second?.getAttribute('data-revealed')).toBe('true');
+    expect(second?.textContent).toContain('Jupiter fills the window');
+  });
+
+  it('ends the story once every stop is cleared', async () => {
+    seed([...TOPIC_QUESTIONS, ...GIANTS].map((id) => attempt(id, true)));
+    await render(<LearnPage />);
+    expect(byTestId('journey-planets')?.getAttribute('data-complete')).toBe('true');
+    expect(byTestId('journey-ending-planets')?.textContent).toContain('Survey complete.');
+  });
+
+  it('names the stop on the lesson page', async () => {
+    search = 'topic=gas-giants';
+    await render(<LearnPage />);
+    expect(byTestId('lesson-journey-stop')?.textContent).toBe(
+      'Voyage of the Kestrel · Stop 2: Among the giants',
+    );
+  });
+
+  it('lists a five-question topic as a weak spot once it goes badly', async () => {
+    seed(GIANTS.map((id) => attempt(id, false)));
+    await render(<LearnPage />);
+    expect(byTestId('topic-focus')?.querySelector('[data-testid="focus-gas-giants"]')).toBeTruthy();
   });
 });
 
@@ -189,8 +254,8 @@ describe('Home', () => {
     await render(<PackHome />);
     const card = byTestId<HTMLAnchorElement>('topics-card');
     expect(card?.getAttribute('href')).toMatch(/^\/learn\/?$/);
-    expect(card?.textContent).toContain('0/3 stars');
-    expect(card?.textContent).toContain('next: The greenhouse effect');
+    expect(card?.textContent).toContain('0/6 stars');
+    expect(card?.textContent).toContain('next: The greenhouse effect (Voyage of the Kestrel)');
   });
 });
 

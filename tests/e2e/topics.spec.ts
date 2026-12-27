@@ -19,10 +19,15 @@ test.beforeEach(async ({ page }) => {
 
 test('learns a topic: lesson, worked example, a round of its questions, stars', async ({ page }) => {
   await waitForText(page, 'Solar System Practice');
-  await expect(page.locator(tid('topics-card'))).toContainText('0/3 stars');
+  await expect(page.locator(tid('topics-card'))).toContainText('0/6 stars');
   await page.click(tid('topics-card'));
 
-  await expect(page.locator(tid('topic-stars-total'))).toContainText('0/3');
+  await expect(page.locator(tid('topic-stars-total'))).toContainText('0/6');
+  // The category is told as a journey: the first stop's passage is open,
+  // the second is sealed until the first is cleared.
+  await expect(page.locator(tid('journey-count-planets'))).toHaveText('0/2 stops');
+  await expect(page.locator(tid('journey-stop-planets-0'))).toHaveAttribute('data-revealed', 'true');
+  await expect(page.locator(tid('journey-stop-planets-1'))).toHaveAttribute('data-revealed', 'false');
   const tile = page.locator(tid(`topic-${TOPIC}`));
   await expect(tile).toContainText('3 questions');
   await tile.click();
@@ -46,6 +51,7 @@ test('learns a topic: lesson, worked example, a round of its questions, stars', 
     await clickButtonByText(page, i === 2 ? 'See results' : 'Next question');
   }
   await expect(page.locator(tid('topic-result'))).toBeVisible();
+  await expect(page.locator(tid('journey-stop-cleared'))).toContainText('Stop 1 of Voyage of the Kestrel is cleared');
   const attempts = (await readStorage<{ questionId: string }[]>(page, ATTEMPTS_KEY)) ?? [];
   expect(attempts.map((a) => a.questionId).sort()).toEqual([
     'demo-planets-003',
@@ -56,6 +62,9 @@ test('learns a topic: lesson, worked example, a round of its questions, stars', 
   // Back on the Topics page the topic shows what was answered.
   await page.click(tid('back-to-topics'));
   await expect(page.locator(tid(`topic-${TOPIC}`))).toContainText('3/3 answered');
+  // ...and the story has moved on.
+  await expect(page.locator(tid('journey-count-planets'))).toHaveText('1/2 stops');
+  await expect(page.locator(tid('journey-stop-planets-1'))).toContainText('Jupiter fills the window');
 });
 
 test('a topic the pack lacks says so, on the lesson and the practice route', async ({ page }) => {

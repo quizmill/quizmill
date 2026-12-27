@@ -40,6 +40,7 @@
   {
     "id": "demo-planets-002",
     "categoryKey": "planets",
+    "conceptId": "gas-giants",
     "level": "basics",
     "paperId": "starter-paper-1",
     "difficulty": 2,
@@ -173,6 +174,7 @@
   {
     "id": "demo-planets-006",
     "categoryKey": "planets",
+    "conceptId": "gas-giants",
     "level": "advanced",
     "paperId": "starter-paper-1",
     "difficulty": 4,
@@ -293,6 +295,7 @@
   {
     "id": "demo-planets-008",
     "categoryKey": "planets",
+    "conceptId": "gas-giants",
     "level": "advanced",
     "difficulty": 2,
     "prompt": "Which is the largest planet in the Solar System, by both mass and diameter?",
@@ -331,6 +334,7 @@
   {
     "id": "demo-planets-009",
     "categoryKey": "planets",
+    "conceptId": "gas-giants",
     "level": "advanced",
     "difficulty": 2,
     "prompt": "Which of these planets has the most prominent ring system?",
@@ -398,6 +402,7 @@
   {
     "id": "demo-planets-011",
     "categoryKey": "planets",
+    "conceptId": "gas-giants",
     "level": "advanced",
     "tags": [
       "gas-giants",

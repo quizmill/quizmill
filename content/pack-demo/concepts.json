@@ -15,5 +15,23 @@
     "commonMistakes": [
       "Assuming the planet closest to the Sun must be the hottest — atmosphere matters more than distance."
     ]
+  },
+  {
+    "id": "gas-giants",
+    "title": "The giant planets",
+    "body": "The four outer planets are giants. Jupiter and Saturn are gas giants: mostly hydrogen and helium, with no solid surface to stand on. Uranus and Neptune are ice giants: smaller, colder, and richer in water, ammonia and methane.\n\nGiants hold on to a lot. Each has rings, though only Saturn's are bright enough to see easily, and each has many moons. Their fast spin and deep atmospheres also drive storms that last for centuries, like Jupiter's Great Red Spot.",
+    "example": {
+      "question": "Which planet is the largest, and is it a gas giant or an ice giant?",
+      "steps": [
+        "List the giants: Jupiter, Saturn, Uranus, Neptune.",
+        "Jupiter is the largest of them, by both mass and diameter.",
+        "Jupiter is mostly hydrogen and helium, which makes it a gas giant."
+      ],
+      "answer": "Jupiter, a gas giant."
+    },
+    "commonMistakes": [
+      "Calling all four outer planets gas giants: Uranus and Neptune are ice giants.",
+      "Thinking only Saturn has rings: all four giants do, Saturn's are just the brightest."
+    ]
   }
 ]

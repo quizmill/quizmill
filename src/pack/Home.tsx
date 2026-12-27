@@ -71,6 +71,7 @@ import { loadExamShown } from '@/lib/examPref';
 import { formatClock } from '@/lib/examClock';
 import { HomeCard, LockedModeTile, ModeTile } from '@/pack/HomeCard';
 import { StreakChip } from '@/pack/StreakChip';
+import { topicPlace } from '@/pack/journeys';
 import { WeeklyTargetCard } from '@/pack/WeeklyTargetCard';
 import { UpgradeCard } from '@/pack/UpgradeCard';
 import { upgradeOnOffer } from '@/lib/upgrade';
@@ -111,6 +112,7 @@ function TopicsCard({ attempts }: { attempts: readonly Attempt[] }) {
   let earned = 0;
   for (const p of progress.values()) earned += p.stars;
   const next = nextTopic(progress);
+  const place = next ? topicPlace(next.id) : null;
   return (
     <HomeCard
       href="/learn/"
@@ -123,6 +125,7 @@ function TopicsCard({ attempts }: { attempts: readonly Attempt[] }) {
           {earned}/{PACK_TOPIC_STARS_TOTAL} stars · {PACK_TOPICS.length}{' '}
           {PACK_TOPICS.length === 1 ? 'lesson' : 'lessons'}
           {next ? ` · next: ${next.concept.title}` : ''}
+          {place ? ` (${place.journey.title})` : ''}
         </>
       }
     />

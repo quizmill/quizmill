@@ -3,15 +3,22 @@
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ArrowRight, ExternalLink, Play, PlayCircle, Target } from 'lucide-react';
+import { ArrowRight, Check, ExternalLink, Lock, Play, PlayCircle, Target } from 'lucide-react';
 import { McqMarkdown } from '@/components/McqMarkdown';
 import { Button, buttonStyles } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
+import { sealedStopHint, storyParagraphs } from '@/lib/journeys';
 import { nextStarHint, youtubeVideoId, type TopicProgress } from '@/lib/topics';
 import { useStorageData } from '@/lib/useStorage';
 import { useMounted } from '@/lib/useMounted';
 import { PACK_CATEGORY_ICON, PACK_CATEGORY_LABEL, PACK_CATEGORY_TONE } from '@/pack/data';
 import type { PackConcept } from '@/pack/data';
+import {
+  PACK_JOURNEY_BY_CATEGORY,
+  journeyProgress,
+  topicPlace,
+  type Journey,
+} from '@/pack/journeys';
 import { BackLink } from '@/pack/RunnerPanels';
 import { TopicStars } from '@/pack/TopicStars';
 import {
@@ -130,6 +137,19 @@ function Learn() {
 
       {PACK_TOPIC_GROUPS.map((group) => {
         const tone = PACK_CATEGORY_TONE[group.category.key];
+        const journey = PACK_JOURNEY_BY_CATEGORY.get(group.category.key);
+        if (journey) {
+          return (
+            <JourneySection
+              key={group.category.key}
+              journey={journey}
+              categoryLabel={group.category.label}
+              progress={progress}
+              tileClassName={tone?.card}
+              arrowClassName={tone?.arrow}
+            />
+          );
+        }
         return (
           <section key={group.category.key} className="flex flex-col gap-2.5">
             <h2 className="flex items-center gap-2 text-lg font-semibold text-ink-700">
@@ -151,6 +171,169 @@ function Learn() {
         );
       })}
     </main>
+  );
+}
+
+/** A story passage: paragraphs split on blank lines. */
+function Story({ text, className }: { text: string; className?: string }) {
+  return (
+    <div className={cn('flex flex-col gap-2 text-sm leading-relaxed', className)}>
+      {storyParagraphs(text).map((para, i) => (
+        <p key={i}>{para}</p>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A category told as a journey: the intro, then each stop on the path —
+ * its passage once the path has reached it, and its topics, which stay
+ * open throughout. Clearing a stop (a star on each of its topics) is what
+ * moves the story on.
+ */
+function JourneySection({
+  journey,
+  categoryLabel,
+  progress,
+  tileClassName,
+  arrowClassName,
+}: {
+  journey: Journey;
+  categoryLabel: string;
+  progress: ReadonlyMap<string, TopicProgress>;
+  tileClassName?: string;
+  arrowClassName?: string;
+}) {
+  const state = journeyProgress(journey, progress);
+  return (
+    <section
+      className="flex flex-col gap-3"
+      data-testid={`journey-${journey.category}`}
+      data-complete={state.complete ? 'true' : 'false'}
+    >
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-xs font-semibold uppercase tracking-wide text-ink-500">
+            {categoryLabel}
+          </div>
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-ink-900">
+            <span aria-hidden>{journey.emoji ?? PACK_CATEGORY_ICON[journey.category]}</span>
+            {journey.title}
+          </h2>
+        </div>
+        <span
+          data-testid={`journey-count-${journey.category}`}
+          className="shrink-0 text-sm font-semibold tabular-nums text-ink-600"
+        >
+          {state.cleared}/{journey.stops.length} stops
+        </span>
+      </div>
+
+      <Story
+        text={journey.intro}
+        className="rounded-2xl border border-ink-200 bg-surface p-4 text-ink-700 shadow-xs"
+      />
+
+      <ol className="flex flex-col gap-4">
+        {journey.stops.map((stop, i) => {
+          const s = state.stops[i];
+          const isCurrent = i === state.current;
+          return (
+            <li
+              key={i}
+              data-testid={`journey-stop-${journey.category}-${i}`}
+              data-cleared={s.cleared ? 'true' : 'false'}
+              data-revealed={s.revealed ? 'true' : 'false'}
+              className="relative flex gap-3"
+            >
+              {/* The path: a numbered marker and the line to the next stop. */}
+              <div className="flex flex-col items-center">
+                <span
+                  className={cn(
+                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold',
+                    s.cleared
+                      ? 'border-brand-500 bg-brand-500 text-white'
+                      : isCurrent
+                        ? 'border-brand-500 bg-surface text-brand-700'
+                        : 'border-ink-200 bg-ink-50 text-ink-400',
+                  )}
+                  aria-hidden
+                >
+                  {s.cleared ? <Check className="h-4 w-4" /> : i + 1}
+                </span>
+                {i < journey.stops.length - 1 ? (
+                  <span
+                    className={cn('mt-1 w-0.5 flex-1', s.cleared ? 'bg-brand-500' : 'bg-ink-200')}
+                    aria-hidden
+                  />
+                ) : null}
+              </div>
+
+              <div className="flex min-w-0 flex-1 flex-col gap-2.5 pb-1">
+                <div className="flex items-baseline justify-between gap-2 pt-1">
+                  <h3 className="text-base font-semibold text-ink-900">
+                    <span className="sr-only">Stop {i + 1}: </span>
+                    {stop.title}
+                  </h3>
+                  <span className="shrink-0 text-xs font-medium text-ink-500">
+                    {s.cleared ? 'Cleared' : `${s.topicsDone}/${s.topicsTotal}`}
+                  </span>
+                </div>
+                {s.revealed ? (
+                  <Story text={stop.story} className="text-ink-700" />
+                ) : (
+                  <p
+                    data-testid={`journey-sealed-${journey.category}-${i}`}
+                    className="flex items-center gap-1.5 text-sm text-ink-500"
+                  >
+                    <Lock className="h-3.5 w-3.5" aria-hidden />
+                    {sealedStopHint(state, i)}
+                  </p>
+                )}
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {stop.topics.map((topic) => (
+                    <TopicTile
+                      key={topic.id}
+                      topic={topic}
+                      progress={progress.get(topic.id)}
+                      className={tileClassName}
+                      arrowClassName={arrowClassName}
+                    />
+                  ))}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+
+      {state.complete && journey.ending ? (
+        <div
+          data-testid={`journey-ending-${journey.category}`}
+          className="rounded-2xl border border-brand-500/40 bg-brand-50 p-4"
+        >
+          <div className="mb-1.5 text-sm font-semibold text-ink-900">Journey complete</div>
+          <Story text={journey.ending} className="text-ink-700" />
+        </div>
+      ) : null}
+
+      {journey.extras.length > 0 ? (
+        <div className="flex flex-col gap-2.5">
+          <h3 className="text-sm font-semibold text-ink-600">More {categoryLabel} topics</h3>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {journey.extras.map((topic) => (
+              <TopicTile
+                key={topic.id}
+                topic={topic}
+                progress={progress.get(topic.id)}
+                className={tileClassName}
+                arrowClassName={arrowClassName}
+              />
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </section>
   );
 }
 
@@ -202,6 +385,7 @@ function TopicTile({
 function Lesson({ topic, progress }: { topic: PackTopic; progress: TopicProgress | undefined }) {
   const { concept } = topic;
   const hint = progress ? nextStarHint(progress) : null;
+  const place = topicPlace(topic.id);
   const practise = (
     <Link
       href={`/practice/?topic=${topic.id}`}
@@ -217,7 +401,13 @@ function Lesson({ topic, progress }: { topic: PackTopic; progress: TopicProgress
       <BackLink href="/learn/" label="Topics" />
       <header>
         <div className="text-xs font-semibold uppercase tracking-wider text-ink-500">
-          {PACK_CATEGORY_LABEL[topic.categoryKey] ?? topic.categoryKey}
+          {place ? (
+            <span data-testid="lesson-journey-stop">
+              {place.journey.title} · Stop {place.stopIndex + 1}: {place.stop.title}
+            </span>
+          ) : (
+            (PACK_CATEGORY_LABEL[topic.categoryKey] ?? topic.categoryKey)
+          )}
         </div>
         <h1 className="mt-1 text-2xl font-bold text-ink-900 sm:text-3xl">{concept.title}</h1>
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-500">
