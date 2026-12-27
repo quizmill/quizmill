@@ -78,13 +78,19 @@ describe('Weekly target setting', () => {
     await render(<SettingsPage />);
     await click(q('weekly-target-toggle'));
     expect(q('weekly-target-days')!.textContent).toBe('4');
-    expect(weeklyTargetPref.load()).toEqual({ days: 4, reward: '' });
+    expect(weeklyTargetPref.load()).toEqual({ days: 4, reward: '', perDay: 10 });
 
     await click(q('weekly-target-more'));
     expect(weeklyTargetPref.load()!.days).toBe(5);
     for (let i = 0; i < 6; i += 1) await click(q('weekly-target-fewer'));
     expect(weeklyTargetPref.load()!.days).toBe(1);
     expect(q<HTMLButtonElement>('weekly-target-fewer')!.disabled).toBe(true);
+
+    // A longer session: the day then needs that many questions.
+    expect(q('weekly-session-10')!.getAttribute('aria-checked')).toBe('true');
+    await click(q('weekly-session-40'));
+    expect(weeklyTargetPref.load()!.perDay).toBe(40);
+    expect(q('weekly-session-note')!.textContent).toBe('40 questions in a day.');
 
     await click(q('weekly-reward-idea'));
     const reward = weeklyTargetPref.load()!.reward;
@@ -103,7 +109,7 @@ describe('Weekly target card', () => {
   });
 
   it('shows the count, the days and the reward', async () => {
-    weeklyTargetPref.save({ days: 3, reward: 'You choose Friday’s film' });
+    weeklyTargetPref.save({ days: 3, reward: 'You choose Friday’s film', perDay: 10 });
     await render(<WeeklyTargetCard attempts={today()} />);
     expect(q('weekly-target-count')!.textContent).toBe('1/3 days');
     expect(container.querySelectorAll('[data-done="true"]')).toHaveLength(1);
@@ -114,7 +120,7 @@ describe('Weekly target card', () => {
   });
 
   it('says the reward is earned once the target is met', async () => {
-    weeklyTargetPref.save({ days: 1, reward: 'A board game together' });
+    weeklyTargetPref.save({ days: 1, reward: 'A board game together', perDay: 10 });
     await render(<WeeklyTargetCard attempts={today()} />);
     expect(q('weekly-target')!.getAttribute('data-met')).toBe('true');
     expect(q('weekly-target-message')!.textContent).toBe('Target reached this week!');
@@ -123,8 +129,16 @@ describe('Weekly target card', () => {
     );
   });
 
+  it('counts a day only at the chosen session size', async () => {
+    // One day, so the target is reachable whatever weekday the test runs.
+    weeklyTargetPref.save({ days: 1, reward: '', perDay: 20 });
+    await render(<WeeklyTargetCard attempts={today(10)} />);
+    expect(q('weekly-target-count')!.textContent).toBe('0/1 days');
+    expect(q('weekly-target-message')!.textContent).toBe('10 more questions and today counts.');
+  });
+
   it('leaves the reward line out when none is set', async () => {
-    weeklyTargetPref.save({ days: 2, reward: '' });
+    weeklyTargetPref.save({ days: 2, reward: '', perDay: 10 });
     await render(<WeeklyTargetCard attempts={[]} />);
     expect(q('weekly-target')).toBeTruthy();
     expect(q('weekly-target-reward')).toBeNull();

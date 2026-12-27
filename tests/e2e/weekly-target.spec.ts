@@ -18,6 +18,8 @@ test('a target set in Settings shows on Home, and switching it off removes it', 
   await page.click(tid('weekly-target-toggle'));
   await expect(page.locator(tid('weekly-target-days'))).toHaveText('4');
   await page.click(tid('weekly-target-fewer'));
+  await page.click(tid('weekly-session-20'));
+  await expect(page.locator(tid('weekly-session-note'))).toContainText('20 questions in a day');
   await page.locator(tid('weekly-reward-idea')).first().click();
   const reward = await page.locator(tid('weekly-target-reward-input')).inputValue();
   expect(reward.length).toBeGreaterThan(0);

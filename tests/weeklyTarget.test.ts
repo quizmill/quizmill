@@ -3,6 +3,7 @@ import type { Attempt } from '@/data/types';
 import {
   parseWeeklyTarget,
   recentWeeks,
+  sessionMinutes,
   weekMessage,
   weekProgress,
 } from '@/lib/weeklyTarget';
@@ -124,14 +125,54 @@ describe('recentWeeks', () => {
 
 describe('parseWeeklyTarget', () => {
   it('clamps days and trims an over-long reward', () => {
-    expect(parseWeeklyTarget('{"days":9,"reward":"x"}')).toEqual({ days: 7, reward: 'x' });
-    expect(parseWeeklyTarget('{"days":0}')).toEqual({ days: 1, reward: '' });
+    expect(parseWeeklyTarget('{"days":9,"reward":"x"}')).toEqual({ days: 7, reward: 'x', perDay: 10 });
+    expect(parseWeeklyTarget('{"days":0}')).toEqual({ days: 1, reward: '', perDay: 10 });
     expect(parseWeeklyTarget(JSON.stringify({ days: 3, reward: 'r'.repeat(200) }))!.reward).toHaveLength(80);
+  });
+
+  it('keeps a session size and reads an older target as the daily goal', () => {
+    expect(parseWeeklyTarget('{"days":3,"reward":"","perDay":40}')!.perDay).toBe(40);
+    expect(parseWeeklyTarget('{"days":3,"reward":""}')!.perDay).toBe(10);
+    expect(parseWeeklyTarget('{"days":3,"perDay":"lots"}')!.perDay).toBe(10);
   });
 
   it('reads junk as no target', () => {
     expect(parseWeeklyTarget('nope')).toBeUndefined();
     expect(parseWeeklyTarget('{"days":"4"}')).toBeUndefined();
     expect(parseWeeklyTarget('null')).toBeUndefined();
+  });
+});
+
+describe('session size', () => {
+  it('counts a day only once it reaches the session size', () => {
+    const attempts = [...day(2027, 1, 4, 40), ...day(2027, 1, 5, 39), ...day(2027, 1, 6, 12)];
+    const p = weekProgress(attempts, 3, WED, 40);
+    expect(p.days.slice(0, 3)).toEqual([true, false, false]);
+    expect(p.neededToday).toBe(28);
+    expect(weekMessage(p)).toBe('28 more questions and today counts.');
+    // The same history at the default size counts all three days.
+    expect(weekProgress(attempts, 3, WED).daysDone).toBe(3);
+  });
+
+  it('judges past weeks at the same size', () => {
+    const attempts = [...day(2026, 12, 29, 20), ...day(2026, 12, 30, 10)];
+    expect(recentWeeks(attempts, 1, WED, 4, 20)).toEqual([{ daysDone: 1, met: true }]);
+    expect(recentWeeks(attempts, 2, WED, 4, 20)).toEqual([{ daysDone: 1, met: false }]);
+  });
+});
+
+describe('sessionMinutes', () => {
+  const timed = (n: number, seconds: number, feedback?: number) =>
+    day(2027, 1, 4, n).map((a) => ({ ...a, timeTakenSeconds: seconds, feedbackSeconds: feedback }));
+
+  it('estimates from time on the question plus time on the feedback', () => {
+    expect(sessionMinutes(timed(20, 20, 10), 40)).toBe(20);
+    expect(sessionMinutes(timed(20, 6), 10)).toBe(1);
+  });
+
+  it('caps a long pause and ignores unmeasured answers', () => {
+    expect(sessionMinutes(timed(20, 900), 10)).toBe(30);
+    expect(sessionMinutes(timed(40, 1), 10)).toBeNull();
+    expect(sessionMinutes(timed(19, 20), 10)).toBeNull();
   });
 });
