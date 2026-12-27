@@ -11,6 +11,7 @@ import { ThemeWatcher } from '@/components/ThemeWatcher';
 import { RuntimePackBoundary } from '@/components/RuntimePackBoundary';
 import { LEGACY_THEME_KEY, THEME_KEY } from '@/lib/theme';
 import { LOOK_KEY } from '@/lib/look';
+import { NAV_PENDING_BOOTSTRAP } from '@/lib/navPending';
 import { RUNTIME_PACK_PENDING_ATTR } from '@/lib/runtimePackPending';
 import {
   ACTIVE_PACK_ID_KEY,
@@ -162,6 +163,9 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
         <script dangerouslySetInnerHTML={{ __html: LOOK_BOOTSTRAP }} />
         <script dangerouslySetInnerHTML={{ __html: PACK_BOOTSTRAP }} />
+        {/* Tap feedback that works before the bundles arrive — see
+            src/lib/navPending.ts. */}
+        <script dangerouslySetInnerHTML={{ __html: NAV_PENDING_BOOTSTRAP }} />
         {/* Bottom padding clears the phone tab bar (h-14) plus the update
             notifier; the safe-area term keeps it clear of a home indicator. */}
         <div className="mx-auto w-full max-w-(--breakpoint-sm) px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4 sm:max-w-(--breakpoint-md) sm:pb-24 sm:pt-8">
