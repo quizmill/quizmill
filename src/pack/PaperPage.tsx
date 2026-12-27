@@ -20,6 +20,7 @@ import { Button, buttonStyles } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 import { useStorageData } from '@/lib/useStorage';
 import { useClientState, useMounted } from '@/lib/useMounted';
+import { PageSkeleton } from '@/components/PageSkeleton';
 import {
   correctKeysOf,
   isMatching,
@@ -177,7 +178,7 @@ export function PaperPage() {
     [mounted, sheetsVersion],
   );
 
-  if (!mounted) return null;
+  if (!mounted) return <PageSkeleton />;
 
   const sheet = sheetId ? sheets.find((s) => s.id === sheetId) : undefined;
   if (sheetId && sheet && writing) {
