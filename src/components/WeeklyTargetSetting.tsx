@@ -6,13 +6,15 @@ import { cn } from '@/lib/cn';
 import { useDevicePref } from '@/lib/useDevicePref';
 import {
   WEEKLY_REWARD_MAX_LENGTH,
+  WEEKLY_SESSION_DEFAULT,
+  WEEKLY_SESSION_SIZES,
   WEEKLY_TARGET_DEFAULT_DAYS,
   WEEKLY_TARGET_MAX_DAYS,
   WEEKLY_TARGET_MIN_DAYS,
   recentWeeks,
+  sessionMinutes,
   weeklyTargetPref,
 } from '@/lib/weeklyTarget';
-import { STREAK_MIN_QUESTIONS_PER_DAY } from '@/lib/stats';
 
 /**
  * Reward starters. All are things chosen or done together rather than
@@ -34,7 +36,8 @@ export const REWARD_IDEAS = [
 export function WeeklyTargetSetting({ attempts }: { attempts: readonly Attempt[] }) {
   const [target, setTarget] = useDevicePref(weeklyTargetPref);
   const on = target !== null;
-  const weeks = on ? recentWeeks(attempts, target.days) : [];
+  const weeks = on ? recentWeeks(attempts, target.days, new Date(), 4, target.perDay) : [];
+  const minutes = on ? sessionMinutes(attempts, target.perDay) : null;
   const reached = weeks.filter((w) => w.met).length;
 
   return (
@@ -50,9 +53,9 @@ export function WeeklyTargetSetting({ attempts }: { attempts: readonly Attempt[]
           </h3>
           <p className="mt-1 text-sm text-ink-600">
             For parents: a number of practice days to aim for each week, shown on
-            Home. A day counts after {STREAK_MIN_QUESTIONS_PER_DAY} questions.
-            Short sessions on several days beat one long one, so the target
-            counts days, not questions. Agree the number together.
+            Home. You choose how long a session has to be for its day to count.
+            Sessions spread over the week beat one long one, so the target
+            counts days, not a weekly total. Agree the numbers together.
           </p>
         </div>
         <button
@@ -62,7 +65,11 @@ export function WeeklyTargetSetting({ attempts }: { attempts: readonly Attempt[]
           aria-label="Weekly target"
           data-testid="weekly-target-toggle"
           onClick={() =>
-            setTarget(on ? null : { days: WEEKLY_TARGET_DEFAULT_DAYS, reward: '' })
+            setTarget(
+              on
+                ? null
+                : { days: WEEKLY_TARGET_DEFAULT_DAYS, reward: '', perDay: WEEKLY_SESSION_DEFAULT },
+            )
           }
           className={cn(
             'tap-feedback relative mt-1 inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors',
@@ -110,6 +117,40 @@ export function WeeklyTargetSetting({ attempts }: { attempts: readonly Attempt[]
                 <Plus className="h-4 w-4" />
               </button>
             </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-medium text-ink-800">A day counts after</span>
+            <div
+              role="radiogroup"
+              aria-label="Questions in a session"
+              className="grid grid-cols-4 gap-1 rounded-xl bg-ink-100 p-1"
+            >
+              {WEEKLY_SESSION_SIZES.map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  role="radio"
+                  aria-checked={target.perDay === size}
+                  data-testid={`weekly-session-${size}`}
+                  onClick={() => setTarget({ ...target, perDay: size })}
+                  className={cn(
+                    'tap-feedback rounded-lg px-2 py-2 text-sm font-semibold tabular-nums',
+                    target.perDay === size
+                      ? 'bg-surface text-ink-900 shadow-xs'
+                      : 'text-ink-500 hover:text-ink-700',
+                  )}
+                >
+                  {size}
+                </button>
+              ))}
+            </div>
+            <span data-testid="weekly-session-note" className="text-xs text-ink-500">
+              {target.perDay} questions in a day
+              {minutes !== null
+                ? `, about ${minutes} ${minutes === 1 ? 'minute' : 'minutes'} at the pace so far. Lessons and videos come on top.`
+                : '.'}
+            </span>
           </div>
 
           <label className="flex flex-col gap-1.5">

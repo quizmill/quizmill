@@ -27,7 +27,7 @@ export function WeeklyTargetCard({ attempts }: { attempts: readonly Attempt[] })
   const [target] = useDevicePref(weeklyTargetPref);
   if (!target) return null;
 
-  const p = weekProgress(attempts, target.days);
+  const p = weekProgress(attempts, target.days, new Date(), target.perDay);
   return (
     <section
       data-testid="weekly-target"
