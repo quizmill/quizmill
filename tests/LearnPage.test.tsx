@@ -137,6 +137,8 @@ describe('Journey', () => {
     expect(second?.getAttribute('data-revealed')).toBe('false');
     expect(second?.textContent).not.toContain('Jupiter fills the window');
     expect(second?.textContent).toContain('Clear stop 1 to read this part of the story.');
+    // Guidance, not disabled content: it has to clear 4.5:1 on the page.
+    expect(byTestId('journey-sealed-planets-1')?.className).toContain('text-ink-500');
     // The sealed stop's topic is still a link: the story gates nothing.
     expect(
       second?.querySelector('[data-testid="topic-gas-giants"]')?.getAttribute('href'),

@@ -64,6 +64,17 @@ export function journeyState(
   };
 }
 
+/**
+ * What a sealed stop tells the learner. It names the stop to clear only
+ * when that one stop is all that stands in the way; with several earlier
+ * stops open, naming the first would promise an unlock it does not give.
+ */
+export function sealedStopHint(state: JourneyState, index: number): string {
+  const waiting = state.stops.slice(0, index).flatMap((s, i) => (s.cleared ? [] : [i]));
+  const what = waiting.length === 1 ? `stop ${waiting[0] + 1}` : 'the stops before this one';
+  return `Clear ${what} to read this part of the story.`;
+}
+
 /** A passage split into paragraphs on blank lines. */
 export function storyParagraphs(text: string): string[] {
   return text

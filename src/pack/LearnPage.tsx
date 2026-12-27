@@ -7,7 +7,7 @@ import { ArrowRight, Check, ExternalLink, Lock, Play, PlayCircle, Target } from 
 import { McqMarkdown } from '@/components/McqMarkdown';
 import { Button, buttonStyles } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
-import { storyParagraphs } from '@/lib/journeys';
+import { sealedStopHint, storyParagraphs } from '@/lib/journeys';
 import { nextStarHint, youtubeVideoId, type TopicProgress } from '@/lib/topics';
 import { useStorageData } from '@/lib/useStorage';
 import { useMounted } from '@/lib/useMounted';
@@ -282,9 +282,12 @@ function JourneySection({
                 {s.revealed ? (
                   <Story text={stop.story} className="text-ink-700" />
                 ) : (
-                  <p className="flex items-center gap-1.5 text-sm text-ink-400">
+                  <p
+                    data-testid={`journey-sealed-${journey.category}-${i}`}
+                    className="flex items-center gap-1.5 text-sm text-ink-500"
+                  >
                     <Lock className="h-3.5 w-3.5" aria-hidden />
-                    Clear stop {state.current + 1} to read this part of the story.
+                    {sealedStopHint(state, i)}
                   </p>
                 )}
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">

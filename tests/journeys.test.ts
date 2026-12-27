@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { journeyState, storyParagraphs } from '@/lib/journeys';
+import { journeyState, sealedStopHint, storyParagraphs } from '@/lib/journeys';
 import { buildJourneys, nextTopicAtStop } from '@/pack/journeys';
 import type { TopicProgress } from '@/lib/topics';
 import type { PackTopic } from '@/pack/topics';
@@ -39,6 +39,19 @@ describe('journeyState', () => {
     expect(s.current).toBe(0);
     expect(s.cleared).toBe(1);
     expect(s.stops.map((x) => x.revealed)).toEqual([true, false, true]);
+  });
+
+  it('tells a sealed stop what still has to be cleared', () => {
+    // Nothing cleared: stop 3 waits on stops 1 AND 2, so naming stop 1
+    // alone would promise an unlock that clearing it does not give.
+    const none = journeyState(stops, stars({}));
+    expect(sealedStopHint(none, 1)).toBe('Clear stop 1 to read this part of the story.');
+    expect(sealedStopHint(none, 2)).toBe(
+      'Clear the stops before this one to read this part of the story.',
+    );
+    // Only one earlier stop is left: name it.
+    const first = journeyState(stops, stars({ a: 1, b: 1 }));
+    expect(sealedStopHint(first, 2)).toBe('Clear stop 2 to read this part of the story.');
   });
 
   it('is complete when every stop is cleared', () => {

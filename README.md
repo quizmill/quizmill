@@ -201,7 +201,8 @@ Beyond the required fields, all optional:
   stops along a story: an `intro`, then per stop a `title`, a `story`
   passage and the `topics` (concept ids) studied there, and an optional
   `ending`. A stop is cleared once each of its topics has a star, and its
-  passage is revealed once the stops before it are cleared. The story is
+  passage is revealed once the stops before it are cleared (a stop
+  cleared out of order shows its own passage straight away). The story is
   the only thing that waits: every topic stays open. Two or three topics
   a stop makes a stop one sitting
 - **levels** — a second axis beside category: manifest `levels`
