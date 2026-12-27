@@ -24,6 +24,31 @@ No Mac needed: GitHub's macOS runners compile, sign and upload it.
 - `ios-pack.yml` — reusable, called from a pack repo: builds the pack,
   signs it and uploads to TestFlight.
 
+## Two ways onto a phone
+
+| | Free Apple ID (sideload) | Developer Program (TestFlight) |
+|---|---|---|
+| Cost | free | $99 / year |
+| Workflow input | `distribution: ipa` | `distribution: testflight` (default) |
+| Install | a sideloading tool on a computer, phone on USB | the TestFlight app |
+| Lasts | 7 days, then re-sign (progress is kept) | 90 days per build |
+| Other people | no — each device signs for itself | up to 10,000 testers |
+
+### Sideloading with a free Apple ID
+
+`distribution: ipa` needs no secrets: the run leaves an unsigned `.ipa`
+as the `ios-ipa` artifact (`gh run download <run> -n ios-ipa`). A
+sideloading tool signs it with your own Apple ID's free "personal team"
+and installs it over USB — on Linux, [Impactor](https://github.com/khcrysalis/impactor)
+(Flatpak) or [iloader](https://github.com/nab138/iloader), which installs
+SideStore so later refreshes happen on the phone itself. On the phone:
+Settings → Privacy & Security → Developer Mode on, and after the first
+install, Settings → General → VPN & Device Management → trust your Apple ID.
+
+Apple's limits for free signing: the app stops opening 7 days after it
+was signed (re-sign to carry on; installing over the top keeps the
+progress), and three such apps per device.
+
 ## Shipping a pack to TestFlight
 
 One-time, on the Apple side (needs an Apple Developer Program membership):

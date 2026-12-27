@@ -63,10 +63,15 @@ on:
         description: Engine ref the iOS shell (ios/) is taken from
         type: string
         default: main
-      upload:
-        description: Upload to TestFlight (false — build and sign only, as a dry run)
-        type: boolean
-        default: true
+      distribution:
+        description: >-
+          'testflight' — sign through the API key and upload (needs the
+          secrets below and a paid Apple Developer membership);
+          'ipa' — no signing and no secrets: an unsigned .ipa artifact, to
+          install with a free Apple ID through a sideloading tool
+          (ios/README.md)
+        type: string
+        default: testflight
       sync_url:
         description: Sync server URL baked into the build (NEXT_PUBLIC_SYNC_URL); public by design
         type: string
@@ -81,13 +86,13 @@ on:
         default: ''
     secrets:
       ASC_KEY_ID:
-        required: true
+        required: false
       ASC_ISSUER_ID:
-        required: true
+        required: false
       ASC_KEY_P8:
-        required: true
+        required: false
       APPLE_TEAM_ID:
-        required: true
+        required: false
 
 permissions:
   contents: read
@@ -120,7 +125,7 @@ jobs:
           retention-days: 1
           include-hidden-files: true
 
-  testflight:
+  app:
     needs: web
     runs-on: macos-26
     timeout-minutes: 45
@@ -166,7 +171,8 @@ jobs:
 
       # Archived unsigned: signing an archive wants a DEVELOPMENT profile,
       # which Apple only issues to a team with a registered device. The
-      # export below signs for distribution instead, which needs none.
+      # TestFlight export below signs for distribution instead, which
+      # needs none; the sideload .ipa is signed by the tool that installs it.
       - name: Archive
         working-directory: ios
         run: |
@@ -177,14 +183,34 @@ jobs:
             -archivePath build/QuizmillApp.xcarchive \
             CODE_SIGNING_ALLOWED=NO | tail -40
 
-      - name: Sign${{ inputs.upload && ' and upload to TestFlight' || '' }}
+      # The sideloading tool signs it on the way to the phone, with the
+      # learner's own (free) Apple ID — so the .ipa leaves here unsigned.
+      - name: Package the unsigned .ipa
+        if: inputs.distribution == 'ipa'
+        working-directory: ios
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/QuizmillApp.xcarchive/Products/Applications/QuizmillApp.app build/ipa/Payload/
+          (cd build/ipa && zip -qry "../${{ inputs.app }}-unsigned.ipa" Payload)
+          ls -lh build/*.ipa
+          echo "### ${IOS_APP_NAME} ${IOS_VERSION} (${IOS_BUILD}) → unsigned .ipa artifact" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: inputs.distribution == 'ipa'
+        with:
+          name: ios-ipa
+          path: ios/build/*.ipa
+          retention-days: 14
+
+      - name: Sign and upload to TestFlight
+        if: inputs.distribution == 'testflight'
         working-directory: ios
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          DESTINATION: ${{ inputs.upload && 'upload' || 'export' }}
+          DESTINATION: upload
         run: |
           key="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
           printf '%s\n' "$ASC_KEY_P8" > "$key"
