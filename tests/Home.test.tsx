@@ -215,6 +215,11 @@ describe('PackHome category stats', () => {
     await render();
     expect(fill('planets')?.getAttribute('data-covered')).toBe('0');
 
+    // Unmount before mounting again: render() makes a new root, and
+    // afterEach only unmounts the last one.
+    await act(async () => {
+      root.unmount();
+    });
     localStorage.setItem(
       ATTEMPTS_KEY,
       JSON.stringify(
