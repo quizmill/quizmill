@@ -45,6 +45,8 @@
       "category": "planets",
       "title": "Voyage of the Kestrel",
       "emoji": "🚀",
+      "image": "kestrel.svg",
+      "imageAlt": "A small survey ship flying past planets",
       "intro": "You are the newest crew member of the survey ship Kestrel. Your orders are simple: fly outward from the Sun and report what you find.\n\nThe captain hands you the logbook. \"Every world has a reason for being the way it is,\" she says. \"Work it out, and write it down.\"",
       "stops": [
         {

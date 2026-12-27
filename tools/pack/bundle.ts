@@ -25,7 +25,7 @@ import {
   type PackManifest,
   type PackQuestion,
 } from './schema';
-import { readPackDir, referencedImages } from './validate';
+import { readPackDir, referencedImages, type ManifestImages } from './validate';
 
 export const BUNDLE_FORMAT = 'quizmill-pack-bundle';
 
@@ -140,10 +140,10 @@ export function buildPackBundle(
   // directory — otherwise a stray link would ship a local file as an
   // "image" to whoever receives the bundle.
   const assetsRoot = fs.existsSync(assetsDir) ? fs.realpathSync(assetsDir) : undefined;
-  for (const rel of referencedImages(questions)) {
+  for (const rel of referencedImages(questions, input.manifest as ManifestImages)) {
     const file = path.join(assetsDir, rel);
     if (!assetsRoot || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
-      errors.push(`assets/${rel}: referenced by a question but not found in ${dir}`);
+      errors.push(`assets/${rel}: referenced by the pack but not found in ${dir}`);
       continue;
     }
     const real = fs.realpathSync(file);

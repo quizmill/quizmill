@@ -42,9 +42,19 @@ export function readPackDir(dir: string): PackFiles {
   };
 }
 
-/** Every relative image path the bank references, deduped in first-seen
- *  order (absolute URLs — not valid in a pack anyway — are left alone). */
-export function referencedImages(questions: PackQuestion[]): string[] {
+/** The slice of a manifest that can reference images. */
+export interface ManifestImages {
+  journeys?: { image?: string }[];
+}
+
+/** Every relative image path the pack references — the bank's question
+ *  and option images, then the manifest's journey illustrations — deduped
+ *  in first-seen order (absolute URLs — not valid in a pack anyway — are
+ *  left alone). */
+export function referencedImages(
+  questions: PackQuestion[],
+  manifest?: ManifestImages,
+): string[] {
   const seen = new Set<string>();
   const add = (src: string | undefined) => {
     if (src && !/^https?:\/\//i.test(src)) seen.add(src);
@@ -53,15 +63,20 @@ export function referencedImages(questions: PackQuestion[]): string[] {
     add(q.image);
     for (const o of q.options ?? []) add(o.image);
   }
+  for (const j of manifest?.journeys ?? []) add(j.image);
   return [...seen];
 }
 
 /** The referenced images that are NOT a file under `<dir>/assets/`, in
  *  reference order — what the app would render as a broken figure. Call
  *  after `validatePack` passed, so the questions are well-typed. */
-export function missingPackAssets(dir: string, questions: PackQuestion[]): string[] {
+export function missingPackAssets(
+  dir: string,
+  questions: PackQuestion[],
+  manifest?: ManifestImages,
+): string[] {
   const assetsDir = path.join(dir, 'assets');
-  return referencedImages(questions).filter((rel) => {
+  return referencedImages(questions, manifest).filter((rel) => {
     const file = path.join(assetsDir, rel);
     return !fs.existsSync(file) || !fs.statSync(file).isFile();
   });
@@ -105,8 +120,11 @@ function main(): void {
   // once the published packs are known clean. Only a pack that passed the
   // pure checks has well-typed questions to walk.
   const missing = pure.ok
-    ? missingPackAssets(dir, input.questions as PackQuestion[]).map(
-        (rel) => `assets/${rel}: referenced by a question but not found in ${dir}`,
+    ? missingPackAssets(
+        dir,
+        input.questions as PackQuestion[],
+        input.manifest as ManifestImages,
+      ).map((rel) => `assets/${rel}: referenced by the pack but not found in ${dir}`,
       )
     : [];
   const result = { ...pure, warnings: [...pure.warnings, ...missing] };

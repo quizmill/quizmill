@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" role="img" aria-label="A small survey ship flying past planets">
+  <rect width="800" height="400" fill="#101633"/>
+  <g fill="#fff" opacity=".85"><circle cx="60" cy="60" r="2"/><circle cx="180" cy="130" r="1.5"/><circle cx="300" cy="50" r="2"/><circle cx="420" cy="330" r="1.5"/><circle cx="700" cy="60" r="2"/><circle cx="740" cy="300" r="1.5"/><circle cx="120" cy="320" r="2"/><circle cx="520" cy="90" r="1.5"/></g>
+  <circle cx="-40" cy="200" r="150" fill="#ffd166"/><circle cx="-40" cy="200" r="180" fill="#ffd166" opacity=".2"/>
+  <circle cx="200" cy="250" r="18" fill="#b0a69a"/><circle cx="300" cy="150" r="30" fill="#e8c27a"/>
+  <circle cx="620" cy="230" r="80" fill="#d8b48a"/><ellipse cx="620" cy="205" rx="74" ry="9" fill="#b98e5e"/><ellipse cx="620" cy="255" rx="70" ry="8" fill="#b98e5e"/><ellipse cx="648" cy="238" rx="16" ry="9" fill="#c0392b"/>
+  <g transform="translate(410 200) rotate(-18)"><path d="M-70 0c20-26 70-30 110 0-40 30-90 26-110 0z" fill="#e9e4d8"/><path d="M40 0c-14-12-30-18-44-20v40c14-2 30-8 44-20z" fill="#c0392b"/><circle cx="-6" cy="0" r="12" fill="#5fb0e8" stroke="#30264d" stroke-width="3"/><path d="M-56-12-86-30v20zM-56 12l-30 18v-20z" fill="#577590"/><path d="M-72 0h-40" stroke="#ffb84d" stroke-width="10" stroke-linecap="round"/><path d="M-72 0h-22" stroke="#fff3c4" stroke-width="5" stroke-linecap="round"/></g>
+</svg>

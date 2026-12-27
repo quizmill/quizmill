@@ -128,6 +128,9 @@ export type PackJourney = {
   category: string;
   title: string;
   emoji?: string;
+  /** Pack-relative illustration path (assets/). */
+  image?: string;
+  imageAlt?: string;
   intro: string;
   stops: PackJourneyStop[];
   ending?: string;
