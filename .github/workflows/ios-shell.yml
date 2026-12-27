@@ -1,0 +1,117 @@
+name: iOS shell
+
+# Compile the iOS shell (ios/) around THIS commit's demo app and run it in
+# the simulator. The shell is a web view over the static export, so what
+# can break is not the Swift so much as the seam: a route answering with
+# the wrong page, a script the scheme handler serves with the wrong type,
+# storage missing. The app writes what each route looked like to
+# smoke.json (ios/App/SmokeTest.swift) and this job reads it back, with a
+# screenshot uploaded beside it.
+#
+# No signing and no secrets — safe on PRs. The signed TestFlight build is
+# ios-pack.yml.
+
+on:
+  pull_request:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios-shell.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-shell-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-tags: true # version stamping reads git describe
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Build the demo app
+        run: |
+          npm ci
+          npm run build
+
+      - name: Stage it for the shell
+        working-directory: ios
+        run: |
+          npm ci
+          node prepare.mjs ../out | tee -a "$GITHUB_ENV"
+
+      - name: Generate the Xcode project
+        working-directory: ios
+        env:
+          IOS_VERSION: 0.0.0
+          IOS_BUILD: 1
+          IOS_TEAM_ID: ''
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build for the simulator
+        working-directory: ios
+        run: |
+          xcodebuild build \
+            -project QuizmillApp.xcodeproj -scheme QuizmillApp \
+            -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO | tail -40
+
+      - name: Run it and walk the routes
+        working-directory: ios
+        env:
+          SIMCTL_CHILD_QUIZMILL_SMOKE: /,/practice/,/progress/,/settings/,/packs/
+        run: |
+          device=$(xcrun simctl list devices available -j |
+            jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          app=build/Build/Products/Debug-iphonesimulator/QuizmillApp.app
+          bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
+          xcrun simctl install "$device" "$app"
+          xcrun simctl launch "$device" "$bundle"
+          mkdir -p smoke
+          for i in $(seq 1 40); do
+            sleep 3
+            data=$(xcrun simctl get_app_container "$device" "$bundle" data)
+            if [ -f "$data/Documents/smoke.json" ]; then
+              cp "$data/Documents/smoke.json" smoke/smoke.json
+              [ -f smoke/first.png ] || xcrun simctl io "$device" screenshot smoke/first.png
+              jq -e '.done' smoke/smoke.json >/dev/null && break
+            fi
+          done
+          xcrun simctl io "$device" screenshot smoke/last.png
+          cat smoke/smoke.json
+
+      - name: Upload what it saw
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-smoke
+          path: ios/smoke
+
+      - name: Check every route loaded its own page
+        working-directory: ios
+        run: |
+          jq -e '
+            .done
+            and (.pages | length) == 5
+            and all(.pages[]; .textLength > 40 and .localStorage and .hydrated and (.errors | length) == 0)
+            and (.pages | map(.href) == [
+              "app://localhost/", "app://localhost/practice/", "app://localhost/progress/",
+              "app://localhost/settings/", "app://localhost/packs/"])
+            and (.pages | map(.text) | unique | length) == 5
+          ' smoke/smoke.json
