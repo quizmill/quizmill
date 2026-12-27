@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Home, Pause, Play, RefreshCw, Timer } from 'lucide-react';
 import { APP_CONFIG } from '@/config';
 import { Button } from '@/components/ui/Button';
+import { Scratchpad } from '@/components/Scratchpad';
 import {
   useRecordAttempt,
   useStartSession,
@@ -465,6 +466,7 @@ export function PackExamRunner() {
       <Button size="lg" block onClick={handleNext} disabled={!isAnswerReady(current, selected)}>
         {isLastQuestion(state) ? 'Finish exam' : 'Next question'}
       </Button>
+      <Scratchpad />
     </main>
   );
 }
