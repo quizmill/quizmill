@@ -2,6 +2,7 @@
 
 import { CalendarCheck, Minus, Plus } from 'lucide-react';
 import type { Attempt } from '@/data/types';
+import { OptInCard } from '@/components/OptInCard';
 import { cn } from '@/lib/cn';
 import { useDevicePref } from '@/lib/useDevicePref';
 import {
@@ -41,50 +42,28 @@ export function WeeklyTargetSetting({ attempts }: { attempts: readonly Attempt[]
   const reached = weeks.filter((w) => w.met).length;
 
   return (
-    <div
-      data-testid="weekly-target-setting"
-      className="rounded-2xl border border-ink-200 bg-surface p-5 shadow-xs"
+    <OptInCard
+      icon={CalendarCheck}
+      title="Weekly target"
+      cardTestId="weekly-target-setting"
+      testId="weekly-target-toggle"
+      checked={on}
+      onToggle={() =>
+        setTarget(
+          on
+            ? null
+            : { days: WEEKLY_TARGET_DEFAULT_DAYS, reward: '', perDay: WEEKLY_SESSION_DEFAULT },
+        )
+      }
+      blurb={
+        <>
+          For parents: a number of practice days to aim for each week, shown on
+          Home. You choose how long a session has to be for its day to count.
+          Sessions spread over the week beat one long one, so the target
+          counts days, not a weekly total. Agree the numbers together.
+        </>
+      }
     >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h3 className="flex items-center gap-2 text-lg font-semibold text-ink-900">
-            <CalendarCheck className="h-5 w-5 text-ink-500" />
-            Weekly target
-          </h3>
-          <p className="mt-1 text-sm text-ink-600">
-            For parents: a number of practice days to aim for each week, shown on
-            Home. You choose how long a session has to be for its day to count.
-            Sessions spread over the week beat one long one, so the target
-            counts days, not a weekly total. Agree the numbers together.
-          </p>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={on}
-          aria-label="Weekly target"
-          data-testid="weekly-target-toggle"
-          onClick={() =>
-            setTarget(
-              on
-                ? null
-                : { days: WEEKLY_TARGET_DEFAULT_DAYS, reward: '', perDay: WEEKLY_SESSION_DEFAULT },
-            )
-          }
-          className={cn(
-            'tap-feedback relative mt-1 inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors',
-            on ? 'bg-brand-500' : 'bg-ink-200',
-          )}
-        >
-          <span
-            className={cn(
-              'inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform',
-              on ? 'translate-x-6' : 'translate-x-1',
-            )}
-          />
-        </button>
-      </div>
-
       {on ? (
         <div className="mt-4 flex flex-col gap-4">
           <div className="flex items-center justify-between gap-3">
@@ -196,6 +175,6 @@ export function WeeklyTargetSetting({ attempts }: { attempts: readonly Attempt[]
           ) : null}
         </div>
       ) : null}
-    </div>
+    </OptInCard>
   );
 }

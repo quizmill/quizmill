@@ -11,7 +11,7 @@
  */
 import type { Attempt } from '@/data/types';
 import { latestColdLook } from '@/lib/readiness';
-import { topicProgress, type TopicProgress } from '@/lib/topics';
+import { TOPIC_MAX_STARS, topicProgress, type TopicProgress } from '@/lib/topics';
 import {
   PACK_QUESTION_BY_ID,
   packConcepts,
@@ -89,7 +89,7 @@ export const PACK_TOPIC_GROUPS: TopicGroup[] = groupTopics(packManifest.categori
 export const topicsEnabled = PACK_TOPICS.length > 0;
 
 /** Every star the pack offers. */
-export const PACK_TOPIC_STARS_TOTAL = PACK_TOPICS.length * 3;
+export const PACK_TOPIC_STARS_TOTAL = PACK_TOPICS.length * TOPIC_MAX_STARS;
 
 /** Stars and coverage per topic id, from stored attempts. */
 export function topicProgressById(attempts: readonly Attempt[]): Map<string, TopicProgress> {
@@ -104,6 +104,13 @@ export function topicProgressById(attempts: readonly Attempt[]): Map<string, Top
   return new Map(
     PACK_TOPICS.map((t) => [t.id, topicProgress(t.questions.length, looks.get(t.id) ?? [])]),
   );
+}
+
+/** Stars earned across every topic, out of PACK_TOPIC_STARS_TOTAL. */
+export function topicStarsEarned(progress: ReadonlyMap<string, TopicProgress>): number {
+  let earned = 0;
+  for (const p of progress.values()) earned += p.stars;
+  return earned;
 }
 
 /** How many answers a topic needs before it can be called a weak spot. */
@@ -138,6 +145,6 @@ export function nextTopic(progress: ReadonlyMap<string, TopicProgress>): PackTop
   const focus = focusTopics(progress, 1);
   if (focus.length > 0) return focus[0];
   const ordered = PACK_TOPIC_GROUPS.flatMap((g) => g.topics);
-  const open = ordered.filter((t) => (progress.get(t.id)?.stars ?? 0) < 3);
+  const open = ordered.filter((t) => (progress.get(t.id)?.stars ?? 0) < TOPIC_MAX_STARS);
   return open.find((t) => (progress.get(t.id)?.answered ?? 0) > 0) ?? open[0] ?? null;
 }
