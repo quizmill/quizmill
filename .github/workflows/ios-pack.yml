@@ -1,0 +1,312 @@
+name: iOS pack app (reusable)
+
+# Build a pack into a native iOS app and upload it to TestFlight — the iOS
+# sibling of deploy-pack.yml, called from a pack repo's own workflow:
+#
+#   jobs:
+#     ios:
+#       uses: quizmill/quizmill/.github/workflows/ios-pack.yml@main
+#       with:
+#         app: my-pack-app
+#         bundle_id: dev.quizmill.my-pack
+#       secrets: inherit
+#
+# The app is the same static export `quizmill build` makes, bundled into
+# the shell in ios/ (a web view serving the files from inside the app), so
+# it works offline from first launch and keeps progress on the device.
+#
+# Two jobs, because macOS minutes cost ten times Linux ones on a private
+# repo: the web build runs on Linux and hands its output over as an
+# artifact; only Xcode runs on the Mac.
+#
+# One-time setup on the Apple side (docs: ios/README.md):
+#   1. App Store Connect → Apps → + New App, with the bundle id below
+#      (Apple has no API for creating the app record).
+#   2. Users and Access → Integrations → App Store Connect API → a key
+#      with the Admin role (cloud-managed signing needs Admin), then the
+#      caller's repo secrets:
+#        ASC_KEY_ID       the key's ID
+#        ASC_ISSUER_ID    the issuer ID shown above the key list
+#        ASC_KEY_P8       the downloaded AuthKey_….p8, whole file
+#        APPLE_TEAM_ID    Membership details → Team ID
+# No certificates or profiles are stored anywhere: Xcode signs with a
+# cloud-managed distribution certificate through the API key.
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: Built static app directory (e.g. my-pack-app)
+        required: true
+        type: string
+      bundle_id:
+        description: iOS bundle identifier — must match the App Store Connect app record
+        required: true
+        type: string
+      app_name:
+        description: Name under the home-screen icon (default — the pack's short name)
+        type: string
+        default: ''
+      version:
+        description: Marketing version (X.Y.Z)
+        type: string
+        default: '1.0.0'
+      pack:
+        description: Pack ref to build (default '.', the calling repo itself)
+        type: string
+        default: '.'
+      engine:
+        description: Engine version to build on ('latest', or an exact X.Y.Z)
+        type: string
+        default: latest
+      shell_ref:
+        description: Engine ref the iOS shell (ios/) is taken from
+        type: string
+        default: main
+      ota_project:
+        description: >-
+          Cloudflare Pages project to publish the web build to, for
+          over-the-air updates: installed apps fetch newer content from
+          its `ota_branch` preview and the app built here is told where
+          that is. Empty — no over-the-air updates. Needs the
+          CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets.
+        type: string
+        default: ''
+      ota_branch:
+        description: Pages branch the over-the-air build is published on
+        type: string
+        default: ios
+      engine_ref:
+        description: >-
+          Build the web app on this engine git ref instead of the published
+          `engine` version — for trying an unreleased engine change
+        type: string
+        default: ''
+      distribution:
+        description: >-
+          'testflight' — sign through the API key and upload (needs the
+          secrets below and a paid Apple Developer membership);
+          'ipa' — no signing and no secrets: an unsigned .ipa artifact, to
+          install with a free Apple ID through a sideloading tool
+          (ios/README.md);
+          'ota' — no app build at all: only publish the web build for
+          installed apps to fetch (needs `ota_project`)
+        type: string
+        default: testflight
+      sync_url:
+        description: Sync server URL baked into the build (NEXT_PUBLIC_SYNC_URL); public by design
+        type: string
+        default: ''
+      analytics_url:
+        description: Anonymous funnel-analytics endpoint (NEXT_PUBLIC_ANALYTICS_URL); public by design
+        type: string
+        default: ''
+      privacy_url:
+        description: Privacy page linked from Settings (NEXT_PUBLIC_PRIVACY_URL)
+        type: string
+        default: ''
+    secrets:
+      ASC_KEY_ID:
+        required: false
+      ASC_ISSUER_ID:
+        required: false
+      ASC_KEY_P8:
+        required: false
+      APPLE_TEAM_ID:
+        required: false
+      CLOUDFLARE_API_TOKEN:
+        required: false
+      CLOUDFLARE_ACCOUNT_ID:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    outputs:
+      update_url: ${{ steps.ota.outputs.url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # The checkout is the CALLER's pack repo, so there is no engine
+      # .nvmrc to read — repeat its major literally, as deploy-pack.yml does.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Build "${{ inputs.pack }}" on quizmill@${{ inputs.engine }}
+        if: inputs.engine_ref == ''
+        env:
+          NEXT_PUBLIC_SYNC_URL: ${{ inputs.sync_url }}
+          NEXT_PUBLIC_ANALYTICS_URL: ${{ inputs.analytics_url }}
+          NEXT_PUBLIC_PRIVACY_URL: ${{ inputs.privacy_url }}
+        run: |
+          export NEXT_PUBLIC_APP_BUILD="$(git rev-parse --short HEAD)"
+          npx --yes quizmill@${{ inputs.engine }} build ${{ inputs.pack }}
+
+      # An unreleased engine: clone the ref beside the pack and point the
+      # CLI at it (QUIZMILL_ENGINE is the CLI's own development override).
+      - name: Build "${{ inputs.pack }}" on the engine at ${{ inputs.engine_ref }}
+        if: inputs.engine_ref != ''
+        env:
+          NEXT_PUBLIC_SYNC_URL: ${{ inputs.sync_url }}
+          NEXT_PUBLIC_ANALYTICS_URL: ${{ inputs.analytics_url }}
+          NEXT_PUBLIC_PRIVACY_URL: ${{ inputs.privacy_url }}
+        run: |
+          export NEXT_PUBLIC_APP_BUILD="$(git rev-parse --short HEAD)"
+          git clone --quiet --branch '${{ inputs.engine_ref }}' https://github.com/quizmill/quizmill.git "$RUNNER_TEMP/engine"
+          QUIZMILL_ENGINE="$RUNNER_TEMP/engine" node "$RUNNER_TEMP/engine/cli/bin/quizmill.js" build ${{ inputs.pack }}
+
+      # The manifest (every file's hash) goes into the app AND onto the
+      # server, so the two agree on which build this is.
+      - name: Write the over-the-air manifest
+        run: |
+          git clone --quiet --depth 1 --branch '${{ inputs.shell_ref }}' https://github.com/quizmill/quizmill.git "$RUNNER_TEMP/shell"
+          node "$RUNNER_TEMP/shell/ios/manifest.mjs" '${{ inputs.app }}'
+
+      - name: Publish it for installed apps
+        id: ota
+        if: inputs.ota_project != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # A branch deploy is served at <branch>.<project's pages.dev name>.
+          subdomain=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/${{ inputs.ota_project }}" |
+            jq -r '.result.subdomain')
+          url="https://${{ inputs.ota_branch }}.$subdomain/"
+          npx --yes wrangler@4 pages deploy '${{ inputs.app }}' \
+            --project-name '${{ inputs.ota_project }}' --branch '${{ inputs.ota_branch }}' --commit-dirty=true
+          # What the host serves must be byte-for-byte what the manifest
+          # promises, or every phone would reject the update.
+          for attempt in 1 2 3 4 5; do
+            node "$RUNNER_TEMP/shell/ios/manifest.mjs" '${{ inputs.app }}' --verify "$url" && ok=1 && break
+            sleep 15
+          done
+          [ -n "$ok" ]
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "### Over-the-air build $(jq -r .build '${{ inputs.app }}/ota.json') published" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-web
+          path: ${{ inputs.app }}
+          retention-days: 1
+          include-hidden-files: true
+
+  app:
+    needs: web
+    if: inputs.distribution != 'ota'
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      # Only the shell: a sparse checkout of the engine's ios/ directory.
+      - uses: actions/checkout@v4
+        with:
+          repository: quizmill/quizmill
+          ref: ${{ inputs.shell_ref }}
+          sparse-checkout: ios
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-web
+          path: web-build
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Stage the app for the shell
+        working-directory: ios
+        env:
+          APP_NAME: ${{ inputs.app_name }}
+        run: |
+          npm ci
+          node prepare.mjs ../web-build | tee -a "$GITHUB_ENV"
+          if [ -n "$APP_NAME" ]; then echo "IOS_APP_NAME=$APP_NAME" >> "$GITHUB_ENV"; fi
+          {
+            echo "IOS_BUNDLE_ID=${{ inputs.bundle_id }}"
+            echo "IOS_VERSION=${{ inputs.version }}"
+            # Rises with every run, whichever branch or re-run it came from.
+            echo "IOS_BUILD=$(date -u +%Y%m%d%H%M)"
+          } >> "$GITHUB_ENV"
+
+      - name: Generate the Xcode project
+        working-directory: ios
+        env:
+          IOS_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          IOS_UPDATE_URL: ${{ needs.web.outputs.update_url }}
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      # Archived unsigned: signing an archive wants a DEVELOPMENT profile,
+      # which Apple only issues to a team with a registered device. The
+      # TestFlight export below signs for distribution instead, which
+      # needs none; the sideload .ipa is signed by the tool that installs it.
+      - name: Archive
+        working-directory: ios
+        run: |
+          xcodebuild archive \
+            -project QuizmillApp.xcodeproj -scheme QuizmillApp \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/QuizmillApp.xcarchive \
+            CODE_SIGNING_ALLOWED=NO | tail -40
+
+      # The sideloading tool signs it on the way to the phone, with the
+      # learner's own (free) Apple ID — so the .ipa leaves here unsigned.
+      - name: Package the unsigned .ipa
+        if: inputs.distribution == 'ipa'
+        working-directory: ios
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/QuizmillApp.xcarchive/Products/Applications/QuizmillApp.app build/ipa/Payload/
+          (cd build/ipa && zip -qry "../${{ inputs.app }}-unsigned.ipa" Payload)
+          ls -lh build/*.ipa
+          echo "### ${IOS_APP_NAME} ${IOS_VERSION} (${IOS_BUILD}) → unsigned .ipa artifact" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: inputs.distribution == 'ipa'
+        with:
+          name: ios-ipa
+          path: ios/build/*.ipa
+          retention-days: 14
+
+      - name: Sign and upload to TestFlight
+        if: inputs.distribution == 'testflight'
+        working-directory: ios
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          DESTINATION: upload
+        run: |
+          key="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          printf '%s\n' "$ASC_KEY_P8" > "$key"
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>$DESTINATION</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath build/QuizmillApp.xcarchive \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
+            -exportPath build/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$key" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          rm -f "$key"
+          echo "### ${IOS_APP_NAME} ${IOS_VERSION} (${IOS_BUILD}) → TestFlight: ${DESTINATION}" >> "$GITHUB_STEP_SUMMARY"

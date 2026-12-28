@@ -362,6 +362,9 @@ function AnswerBody({
 
   return (
     <div
+      // The verdict, for anything outside React that reacts to it (the iOS
+      // shell plays a sound and a haptic) — a hook, like a test id.
+      data-verdict={isCorrect ? 'correct' : 'wrong'}
       className={cn(
         'flex flex-col gap-3 rounded-2xl border p-4',
         isCorrect

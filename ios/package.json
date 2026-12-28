@@ -1,0 +1,9 @@
+{
+  "name": "quizmill-ios-shell",
+  "private": true,
+  "description": "Build-time helper for the iOS shell: rasterises the pack icon.",
+  "type": "module",
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}

@@ -1,0 +1,79 @@
+# XcodeGen spec for the iOS shell — `xcodegen generate` in this directory
+# writes QuizmillApp.xcodeproj (never committed). Everything pack-specific
+# arrives through the environment, set by the workflow from what
+# prepare.mjs printed:
+#
+#   IOS_APP_NAME     name under the icon          (default: the pack's short name)
+#   IOS_BUNDLE_ID    e.g. dev.quizmill.my-pack
+#   IOS_VERSION      marketing version, X.Y.Z
+#   IOS_BUILD        build number, must rise with every upload
+#   IOS_TEAM_ID      Apple developer team (empty for simulator builds)
+#   IOS_UPDATE_URL   where over-the-air web builds live (empty: none)
+name: QuizmillApp
+options:
+  bundleIdPrefix: dev.quizmill
+  deploymentTarget:
+    iOS: '16.0'
+  createIntermediateGroups: true
+targets:
+  QuizmillApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes:
+          - Web
+      # boot.js / boot.css are injected into the page, not compiled.
+      - path: App/Web
+        buildPhase: resources
+      - path: Generated/Assets.xcassets
+      # The built web app, copied into the bundle as one folder so its
+      # directory layout (one index.html per route) survives.
+      - path: Generated/web
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: QuizmillApp
+        PRODUCT_BUNDLE_IDENTIFIER: ${IOS_BUNDLE_ID}
+        MARKETING_VERSION: ${IOS_VERSION}
+        CURRENT_PROJECT_VERSION: ${IOS_BUILD}
+        DEVELOPMENT_TEAM: ${IOS_TEAM_ID}
+        CODE_SIGN_STYLE: Automatic
+        SWIFT_VERSION: '5.0'
+        TARGETED_DEVICE_FAMILY: '1,2'
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        ENABLE_USER_SCRIPT_SANDBOXING: YES
+    info:
+      path: Generated/Info.plist
+      properties:
+        CFBundleDisplayName: ${IOS_APP_NAME}
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+          UIImageName: Splash
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # The only cryptography is HTTPS and a SHA-256 of the sync key —
+        # exempt, and saying so here spares a compliance question on
+        # every TestFlight build.
+        ITSAppUsesNonExemptEncryption: false
+        # Where newer web builds are fetched from (App/Updater.swift);
+        # empty builds an app that only ever serves what it shipped with.
+        QuizmillUpdateURL: ${IOS_UPDATE_URL}
+        # Lets a debug build fetch an update from a server on this machine
+        # (the simulator smoke test); real updates are HTTPS only.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        # Hands-free practice listens for spoken answers where the web
+        # view offers speech recognition.
+        NSMicrophoneUsageDescription: Hands-free practice listens for your spoken answer.
+        NSSpeechRecognitionUsageDescription: Hands-free practice turns your spoken answer into text.
