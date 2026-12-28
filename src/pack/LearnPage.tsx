@@ -29,6 +29,7 @@ import {
   PACK_TOPIC_STARS_TOTAL,
   focusTopics,
   topicProgressById,
+  topicStarsEarned,
   topicsEnabled,
   type PackTopic,
 } from '@/pack/topics';
@@ -89,8 +90,7 @@ function Learn() {
     return <Lesson topic={topic} progress={progress.get(topic.id)} />;
   }
 
-  let earned = 0;
-  for (const p of progress.values()) earned += p.stars;
+  const earned = topicStarsEarned(progress);
   const focus = focusTopics(progress);
 
   return (
@@ -124,18 +124,13 @@ function Learn() {
             <Target className="h-5 w-5 text-warn-700" aria-hidden />
             Work on these first
           </h2>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {focus.map((topic) => (
-              <TopicTile
-                key={topic.id}
-                topic={topic}
-                progress={progress.get(topic.id)}
-                testidPrefix="focus"
-                className="border-warn-500/40 bg-warn-100/60"
-                arrowClassName="text-warn-700"
-              />
-            ))}
-          </div>
+          <TopicGrid
+            topics={focus}
+            progress={progress}
+            testidPrefix="focus"
+            className="border-warn-500/40 bg-warn-100/60"
+            arrowClassName="text-warn-700"
+          />
         </section>
       ) : null}
 
@@ -160,17 +155,12 @@ function Learn() {
               <span aria-hidden>{PACK_CATEGORY_ICON[group.category.key]}</span>
               {group.category.label}
             </h2>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              {group.topics.map((topic) => (
-                <TopicTile
-                  key={topic.id}
-                  topic={topic}
-                  progress={progress.get(topic.id)}
-                  className={tone?.card}
-                  arrowClassName={tone?.arrow}
-                />
-              ))}
-            </div>
+            <TopicGrid
+              topics={group.topics}
+              progress={progress}
+              className={tone?.card}
+              arrowClassName={tone?.arrow}
+            />
           </section>
         );
       })}
@@ -301,17 +291,12 @@ function JourneySection({
                     {sealedStopHint(state, i)}
                   </p>
                 )}
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  {stop.topics.map((topic) => (
-                    <TopicTile
-                      key={topic.id}
-                      topic={topic}
-                      progress={progress.get(topic.id)}
-                      className={tileClassName}
-                      arrowClassName={arrowClassName}
-                    />
-                  ))}
-                </div>
+                <TopicGrid
+                  topics={stop.topics}
+                  progress={progress}
+                  className={tileClassName}
+                  arrowClassName={arrowClassName}
+                />
               </div>
             </li>
           );
@@ -331,20 +316,42 @@ function JourneySection({
       {journey.extras.length > 0 ? (
         <div className="flex flex-col gap-2.5">
           <h3 className="text-sm font-semibold text-ink-600">More {categoryLabel} topics</h3>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {journey.extras.map((topic) => (
-              <TopicTile
-                key={topic.id}
-                topic={topic}
-                progress={progress.get(topic.id)}
-                className={tileClassName}
-                arrowClassName={arrowClassName}
-              />
-            ))}
-          </div>
+          <TopicGrid
+            topics={journey.extras}
+            progress={progress}
+            className={tileClassName}
+            arrowClassName={arrowClassName}
+          />
         </div>
       ) : null}
     </section>
+  );
+}
+
+/** How far into a topic the learner is, or its size before they start. */
+function coverageLine(topic: PackTopic, p: TopicProgress | undefined): string {
+  if (p && p.answered > 0) return `${p.answered}/${p.total} answered · ${p.pct}% right`;
+  const n = topic.questions.length;
+  return `${n} ${n === 1 ? 'question' : 'questions'}`;
+}
+
+type TopicTileStyle = { className?: string; arrowClassName?: string; testidPrefix?: string };
+
+/** A grid of topic tiles, one style for all of them. */
+function TopicGrid({
+  topics,
+  progress,
+  ...style
+}: TopicTileStyle & {
+  topics: readonly PackTopic[];
+  progress: ReadonlyMap<string, TopicProgress>;
+}) {
+  return (
+    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      {topics.map((topic) => (
+        <TopicTile key={topic.id} topic={topic} progress={progress.get(topic.id)} {...style} />
+      ))}
+    </div>
   );
 }
 
@@ -355,12 +362,9 @@ function TopicTile({
   className,
   arrowClassName,
   testidPrefix = 'topic',
-}: {
+}: TopicTileStyle & {
   topic: PackTopic;
   progress: TopicProgress | undefined;
-  className?: string;
-  arrowClassName?: string;
-  testidPrefix?: string;
 }) {
   return (
     <Link
@@ -382,9 +386,7 @@ function TopicTile({
           ) : null}
         </div>
         <div className="mt-0.5 text-sm text-ink-500">
-          {p && p.answered > 0
-            ? `${p.answered}/${p.total} answered · ${p.pct}% right`
-            : `${topic.questions.length} ${topic.questions.length === 1 ? 'question' : 'questions'}`}
+          {coverageLine(topic, p)}
         </div>
       </div>
       <TopicStars stars={p?.stars ?? 0} />
@@ -397,16 +399,6 @@ function Lesson({ topic, progress }: { topic: PackTopic; progress: TopicProgress
   const { concept } = topic;
   const hint = progress ? nextStarHint(progress) : null;
   const place = topicPlace(topic.id);
-  const practise = (
-    <Link
-      href={`/practice/?topic=${topic.id}`}
-      data-testid="topic-practise"
-      className={buttonStyles({ size: 'lg', block: true })}
-    >
-      <Play className="h-4 w-4" />
-      Practise {concept.title}
-    </Link>
-  );
   return (
     <main className="flex flex-col gap-5" data-testid="topic-lesson">
       <BackLink href="/learn/" label="Topics" />
@@ -423,11 +415,7 @@ function Lesson({ topic, progress }: { topic: PackTopic; progress: TopicProgress
         <h1 className="mt-1 text-2xl font-bold text-ink-900 sm:text-3xl">{concept.title}</h1>
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-500">
           <TopicStars stars={progress?.stars ?? 0} />
-          <span>
-            {progress && progress.answered > 0
-              ? `${progress.answered}/${progress.total} answered · ${progress.pct}% right`
-              : `${topic.questions.length} ${topic.questions.length === 1 ? 'question' : 'questions'}`}
-          </span>
+          <span>{coverageLine(topic, progress)}</span>
           {hint ? <span className="font-medium text-ink-700">{hint}</span> : null}
         </div>
       </header>
@@ -451,7 +439,14 @@ function Lesson({ topic, progress }: { topic: PackTopic; progress: TopicProgress
         </section>
       ) : null}
 
-      {practise}
+      <Link
+        href={`/practice/?topic=${topic.id}`}
+        data-testid="topic-practise"
+        className={buttonStyles({ size: 'lg', block: true })}
+      >
+        <Play className="h-4 w-4" />
+        Practise {concept.title}
+      </Link>
     </main>
   );
 }

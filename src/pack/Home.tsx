@@ -59,6 +59,7 @@ import {
   PACK_TOPIC_STARS_TOTAL,
   nextTopic,
   topicProgressById,
+  topicStarsEarned,
   topicsEnabled,
 } from '@/pack/topics';
 import { MIXED_LABEL, QUESTION_COUNT, loadPackLevelFilter } from '@/pack/runner';
@@ -107,8 +108,6 @@ const PAGE_LINKS = [
 /** The way into the Topics page: stars so far, and the topic to pick up. */
 function TopicsCard({ attempts }: { attempts: readonly Attempt[] }) {
   const progress = topicProgressById(attempts);
-  let earned = 0;
-  for (const p of progress.values()) earned += p.stars;
   const next = nextTopic(progress);
   return (
     <HomeCard
@@ -119,7 +118,7 @@ function TopicsCard({ attempts }: { attempts: readonly Attempt[] }) {
       title="Learn by topic"
       blurb={
         <>
-          {earned}/{PACK_TOPIC_STARS_TOTAL} stars
+          {topicStarsEarned(progress)}/{PACK_TOPIC_STARS_TOTAL} stars
           {next ? ` · next: ${next.concept.title}` : ''}
         </>
       }
